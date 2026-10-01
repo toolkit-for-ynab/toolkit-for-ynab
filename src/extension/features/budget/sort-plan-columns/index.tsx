@@ -14,8 +14,12 @@ const ACTIVE_CLASS = 'tk-sort-plan-active';
 const HIDDEN_CLASS = 'tk-sort-plan-hidden';
 const GROUP_SUFFIX_CLASS = 'tk-sort-plan-group-suffix';
 
+function readStoredConfig(): SortConfig {
+  return { ...DEFAULT_SORT_CONFIG, ...getToolkitStorageKey(STORAGE_KEY, {}) };
+}
+
 export class SortPlanColumns extends Feature {
-  config: SortConfig = { ...DEFAULT_SORT_CONFIG, ...getToolkitStorageKey(STORAGE_KEY, {}) };
+  config: SortConfig = readStoredConfig();
 
   injectCSS() {
     return require('./index.css');
@@ -96,6 +100,10 @@ export class SortPlanColumns extends Feature {
   }
 
   applySort() {
+    // Storage is the source of truth so every tab (and any stray second copy of the
+    // extension) converges on the same settings instead of fighting over the rows.
+    this.config = readStoredConfig();
+
     if (this.config.column === 'none') {
       this.resetSort();
       return;
