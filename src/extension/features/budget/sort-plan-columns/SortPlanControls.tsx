@@ -81,7 +81,7 @@ export function SortPlanControls({ initialConfig, onChange }: Props) {
                 checked={config.sortGroups}
                 onChange={(event) => update({ sortGroups: event.target.checked })}
               />
-              Sort group totals
+              Sort groups
             </label>
           )}
         </>
