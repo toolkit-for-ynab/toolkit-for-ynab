@@ -12,6 +12,7 @@ const STORAGE_KEY = 'sort-plan-columns';
 const CONTAINER_SELECTOR = '.budget-table-draggable';
 const ACTIVE_CLASS = 'tk-sort-plan-active';
 const HIDDEN_CLASS = 'tk-sort-plan-hidden';
+const GROUP_SUFFIX_CLASS = 'tk-sort-plan-group-suffix';
 
 export class SortPlanColumns extends Feature {
   config: SortConfig = { ...DEFAULT_SORT_CONFIG, ...getToolkitStorageKey(STORAGE_KEY, {}) };
@@ -113,7 +114,16 @@ export class SortPlanColumns extends Feature {
         container.classList.add(ACTIVE_CLASS);
       }
 
+      const showGroupSuffix = this.config.mode === 'flatten';
+      let groupName = '';
+
       rows.forEach((row, index) => {
+        if (row.classList.contains('is-master-category')) {
+          groupName = this.getGroupName(row);
+        } else if (row.classList.contains('is-sub-category')) {
+          this.setGroupSuffix(row, showGroupSuffix ? groupName : null);
+        }
+
         const nextOrder = String(order[index]);
         if (row.style.order !== nextOrder) {
           row.style.order = nextOrder;
@@ -125,7 +135,37 @@ export class SortPlanColumns extends Feature {
     });
   }
 
+  getGroupName(masterRow: HTMLElement): string {
+    const button = masterRow.querySelector('.budget-table-cell-name button');
+    return (button?.getAttribute('title') || button?.textContent || '').trim();
+  }
+
+  /** Show the category group's name after the category name (flatten mode), or remove it. */
+  setGroupSuffix(row: HTMLElement, groupName: string | null) {
+    const cell = row.querySelector('.budget-table-cell-name');
+    if (!cell) return;
+
+    const existing = cell.querySelector<HTMLElement>(`.${GROUP_SUFFIX_CLASS}`);
+    if (!groupName) {
+      existing?.remove();
+      return;
+    }
+
+    if (existing) {
+      if (existing.textContent !== groupName) existing.textContent = groupName;
+      return;
+    }
+
+    const suffix = document.createElement('span');
+    suffix.className = GROUP_SUFFIX_CLASS;
+    suffix.textContent = groupName;
+    suffix.title = groupName;
+    cell.append(suffix);
+  }
+
   resetSort() {
+    document.querySelectorAll(`.${GROUP_SUFFIX_CLASS}`).forEach((suffix) => suffix.remove());
+
     document.querySelectorAll<HTMLElement>(`.${ACTIVE_CLASS}`).forEach((container) => {
       container.classList.remove(ACTIVE_CLASS);
       Array.from(container.children).forEach((child) => {

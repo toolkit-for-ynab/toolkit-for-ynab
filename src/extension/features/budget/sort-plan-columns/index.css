@@ -14,6 +14,7 @@
 
 .tk-sort-plan {
   display: inline-flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.5rem;
   margin-right: 0.75rem;
@@ -29,6 +30,7 @@
   color: var(--labelPrimary);
   padding: 0.3rem 0.6rem;
   font-size: 0.875rem;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -56,4 +58,18 @@
   gap: 0.3rem;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.budget-table-row .tk-sort-plan-group-suffix {
+  margin-left: 0.4rem;
+  color: var(--labelSecondary);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.budget-table-row .tk-sort-plan-group-suffix::before {
+  content: '· ';
 }
