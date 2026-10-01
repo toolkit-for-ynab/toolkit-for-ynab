@@ -1,0 +1,59 @@
+/* Rows stay where Ember put them; flex `order` changes only how they're displayed. */
+.budget-table-draggable.tk-sort-plan-active {
+  display: flex;
+  flex-direction: column;
+}
+
+.budget-table-draggable.tk-sort-plan-active > .budget-table-row {
+  flex-shrink: 0;
+}
+
+.tk-sort-plan-hidden {
+  display: none !important;
+}
+
+.tk-sort-plan {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--labelPrimary);
+}
+
+.tk-sort-plan__select,
+.tk-sort-plan__button {
+  border: 1px solid var(--actionPrimary);
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--labelPrimary);
+  padding: 0.3rem 0.6rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.tk-sort-plan__segmented {
+  display: inline-flex;
+}
+
+.tk-sort-plan__segmented .tk-sort-plan__button:first-child {
+  border-radius: 0.35rem 0 0 0.35rem;
+}
+
+.tk-sort-plan__segmented .tk-sort-plan__button:last-child {
+  border-radius: 0 0.35rem 0.35rem 0;
+  border-left: none;
+}
+
+.tk-sort-plan__button.is-active {
+  background: var(--actionPrimary);
+  color: var(--labelPrimaryInverse, #fff);
+}
+
+.tk-sort-plan__checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
