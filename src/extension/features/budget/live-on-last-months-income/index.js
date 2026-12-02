@@ -1,5 +1,8 @@
 import { Feature } from 'toolkit/extension/features/feature';
-import { getCurrentBudgetDate, getEntityManager } from 'toolkit/extension/utils/ynab';
+import {
+  getAllMonthlyBudgetCalculations,
+  getCurrentBudgetDate,
+} from 'toolkit/extension/utils/ynab';
 import { formatCurrency } from 'toolkit/extension/utils/currency';
 import { l10n, l10nMonth, MonthStyle } from 'toolkit/extension/utils/toolkit';
 
@@ -32,7 +35,7 @@ export class LiveOnLastMonthsIncome extends Feature {
     const incomeMonthName = l10nMonth(incomeMonth - 1, MonthStyle.Short);
 
     // Get all budget calculations from YNAB
-    const allBudgetCalculations = getEntityManager().getAllMonthlyBudgetCalculations();
+    const allBudgetCalculations = getAllMonthlyBudgetCalculations();
 
     // Find current month budget calculations
     const currentBudgetCalculation = allBudgetCalculations.filter((budgetItem) => {
