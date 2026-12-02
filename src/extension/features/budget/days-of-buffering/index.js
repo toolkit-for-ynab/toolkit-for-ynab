@@ -27,7 +27,11 @@ export class DaysOfBuffering extends Feature {
     const eligibleTransactions = getEntityManager()
       .getAllTransactions()
       .filter(this._eligibleTransactionFilter);
-    let onBudgetAccounts = Collections.accountsCollection.getOnBudgetAccounts();
+    const accountsCollection = Collections.accountsCollection;
+    let onBudgetAccounts = [
+      ...accountsCollection.getCashAccounts(),
+      ...accountsCollection.getCreditAccounts(),
+    ];
 
     let onBudgetBalance = 0;
     if (onBudgetAccounts) {

@@ -5,7 +5,7 @@ import { componentAfter } from 'toolkit/extension/utils/react';
 import {
   getBudgetService,
   getCurrentBudgetDate,
-  getEntityManager,
+  getAllMonthlyBudgetCalculations,
   isCurrentRouteBudgetPage,
 } from 'toolkit/extension/utils/ynab';
 
@@ -62,7 +62,7 @@ export class DisplayTotalMonthlyGoals extends Feature {
     const currentMonth = parseInt(currentBudgetDate.month);
 
     // Get all budget calculations from YNAB
-    const allBudgetCalculations = getEntityManager().getAllMonthlyBudgetCalculations();
+    const allBudgetCalculations = getAllMonthlyBudgetCalculations();
 
     // Find current month budget calculations
     const budgetedCalculation = allBudgetCalculations.find((budgetItem) => {

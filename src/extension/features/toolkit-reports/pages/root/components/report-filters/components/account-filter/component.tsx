@@ -25,8 +25,10 @@ export class AccountFilterComponent extends React.Component<
   };
 
   get onBudgetAccounts(): YNABAccount[] {
-    const onBudgetAccounts = this._accountsCollection.getOnBudgetAccounts();
-    return onBudgetAccounts ? onBudgetAccounts : [];
+    return [
+      ...this._accountsCollection.getCashAccounts(),
+      ...this._accountsCollection.getCreditAccounts(),
+    ];
   }
 
   get offBudgetAccounts(): YNABAccount[] {

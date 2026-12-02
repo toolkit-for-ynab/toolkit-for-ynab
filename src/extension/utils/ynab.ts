@@ -9,6 +9,17 @@ export function getEntityManager() {
   return ynab.YNABSharedLib.defaultInstance.entityManager;
 }
 
+// YNAB removed entityManager.getAllMonthlyBudgetCalculations() (#3772).
+export function getAllMonthlyBudgetCalculations() {
+  const entityManager = getEntityManager();
+  return entityManager
+    .getAllMonthlyBudgets()
+    .map((monthlyBudget) =>
+      entityManager.getMonthlyBudgetCalculationByMonthlyBudgetId(monthlyBudget.entityId),
+    )
+    .filter(Boolean);
+}
+
 export function getCurrentBudgetDate() {
   const date = getSelectedMonth()?.format('YYYYMM');
   return { year: date?.slice(0, 4), month: date?.slice(4, 6) };
