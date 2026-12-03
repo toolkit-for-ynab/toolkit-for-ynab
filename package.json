@@ -102,7 +102,7 @@
     "debounce": "^1.2.1",
     "framer-motion": "^10.16.12",
     "fuzzysort": "^2.0.3",
-    "highcharts": "^9.1.1",
+    "highcharts": "^11.4.9",
     "jquery": "^3.6.1",
     "moment": "^2.31.0",
     "raven-js": "^3.25.2",
