@@ -1,0 +1,43 @@
+/* YNAB hides this column (with !important) when nothing needs approval. Keep it showing. */
+body.tk-show-notification-column .ynab-grid-cell-notification {
+  display: table-cell !important;
+}
+
+/* Laid out like YNAB's approval button, so the icon doesn't shift when one replaces the other. */
+.tk-matched-transaction {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  line-height: normal;
+  text-align: center;
+  vertical-align: baseline;
+  /* YNAB's icon greys, so they follow the theme. */
+  color: var(--iconFillSecondary, #acaaa5);
+}
+
+/* The size YNAB uses for its own link icon in this cell. */
+.tk-matched-transaction svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.tk-matched-transaction--unapproved {
+  color: var(--iconFillPrimary, #696763);
+}
+
+/* YNAB's tooltip class sets the look; position and visibility are ours. */
+.tk-matched-transaction-tooltip {
+  position: fixed;
+  transform: none;
+  pointer-events: none;
+}
+
+.tk-matched-transaction-tooltip:not(.tooltip-visible) {
+  display: none;
+}
+
+.tk-matched-transaction-tooltip > div + div {
+  margin-top: 2px;
+}
