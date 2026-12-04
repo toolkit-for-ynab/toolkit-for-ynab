@@ -23,7 +23,7 @@ export interface YNABTransaction {
   flag: string | null;
   frequency?: string | null;
   importedDate: DateWithoutTime | null;
-  importedPayee: YNABPayee | null;
+  importedPayee: string | null;
   isScheduledSubTransaction?: boolean;
   isScheduledTransaction?: boolean;
   isSplit?: boolean;
@@ -33,7 +33,7 @@ export interface YNABTransaction {
   matchedTransactionId: string | null;
   memo: string;
   month: string;
-  originalImportedPayee: YNABPayee | null;
+  originalImportedPayee: string | null;
   parentTransaction?: YNABTransaction;
   parentEntityId?: string;
   payee: YNABPayee | null;
@@ -41,7 +41,7 @@ export interface YNABTransaction {
   payeeName: string;
   scheduledTransactionId: string | null;
   scheduledTransaction: YNABTransaction | null;
-  source: keyof YNABConstants['TransactionSource'] | null;
+  source: YNABConstants['TransactionSource'][keyof YNABConstants['TransactionSource']];
   subCategory: YNABSubCategory | null;
   subCategoryCreditAmountPreceding: number;
   subCategoryId: string | null;
