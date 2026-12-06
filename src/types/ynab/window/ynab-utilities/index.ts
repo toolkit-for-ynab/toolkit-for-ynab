@@ -22,6 +22,7 @@ export interface DateWithoutTime {
   setMonth(month: number | string): DateWithoutTime;
   subtractMonths(months: number): DateWithoutTime;
   endOfMonth(): DateWithoutTime;
+  /** @deprecated Removed by YNAB (#3794). Use `toUTCMoment` from `extension/utils/ynab`. */
   toUTCMoment(): import('moment').Moment;
   toNativeDate(): Date;
   getUTCTime(): number;

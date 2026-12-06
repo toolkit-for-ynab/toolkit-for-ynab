@@ -1,6 +1,7 @@
 import { YNABTransaction } from 'toolkit/types/ynab/data/transaction';
 import random from './random';
 import moment, { Moment } from 'moment';
+import { toUTCMoment } from 'toolkit/extension/utils/ynab';
 import { ReportContextType } from '../../common/components/report-context';
 
 function getWeekNumber(date: Moment) {
@@ -16,17 +17,17 @@ function makeWeeks(transactions: YNABTransaction[]): Record<number, number> {
   if (!transactions?.length) return [];
 
   const sortedTransactions = [...transactions].sort((a, b) => {
-    return a.date.toUTCMoment().valueOf() - b.date.toUTCMoment().valueOf();
+    return toUTCMoment(a.date).valueOf() - toUTCMoment(b.date).valueOf();
   });
 
-  const startWeek = getWeekNumber(sortedTransactions[0].date.toUTCMoment());
+  const startWeek = getWeekNumber(toUTCMoment(sortedTransactions[0].date));
   const endWeek = getWeekNumber(
-    sortedTransactions[sortedTransactions.length - 1].date.toUTCMoment(),
+    toUTCMoment(sortedTransactions[sortedTransactions.length - 1].date),
   );
 
   return range(startWeek, endWeek).reduce((accumulator, current) => {
     const matches = transactions.filter(
-      (t) => getWeekNumber(t.date.toUTCMoment()) === current && t.payeeName !== 'Starting Balance',
+      (t) => getWeekNumber(toUTCMoment(t.date)) === current && t.payeeName !== 'Starting Balance',
     );
     return {
       ...accumulator,
