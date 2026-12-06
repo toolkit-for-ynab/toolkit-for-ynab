@@ -9,23 +9,11 @@ enum FilterType {
   Date = 'date-filters',
 }
 
-/**
- * Stand-in report key used for the date filter when every report shares one date range.
- * Each report keeps its own entry under its own key, so turning the setting off restores
- * whatever range that report last used on its own.
- */
-export const SHARED_DATE_FILTER_KEY = 'all-reports';
+const SHARED_DATE_FILTER_KEY = 'all-reports';
 
-/**
- * Which key the date filter is stored under: one shared entry when the user has opted in
- * to a single range across reports, otherwise the report's own.
- */
-export function getDateFilterScope(reportKey: string, isShared: boolean): string {
-  return isShared ? SHARED_DATE_FILTER_KEY : reportKey;
-}
-
+/** Each report's own entry is left untouched while sharing is on, so disabling restores it. */
 function dateFilterScope(reportKey: string) {
-  return getDateFilterScope(reportKey, !!ynabToolKit.options.SharedReportDateRange);
+  return ynabToolKit?.options?.SharedReportDateRange ? SHARED_DATE_FILTER_KEY : reportKey;
 }
 
 export function getStoredFilters(reportKey: string): FiltersType {

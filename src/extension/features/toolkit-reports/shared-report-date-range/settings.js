@@ -1,5 +1,6 @@
 module.exports = {
   name: 'SharedReportDateRange',
+  isSubFeature: true,
   section: 'toolkitReports',
   default: false,
   type: 'checkbox',
