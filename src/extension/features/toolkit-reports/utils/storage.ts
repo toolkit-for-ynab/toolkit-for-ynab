@@ -9,6 +9,25 @@ enum FilterType {
   Date = 'date-filters',
 }
 
+/**
+ * Stand-in report key used for the date filter when every report shares one date range.
+ * Each report keeps its own entry under its own key, so turning the setting off restores
+ * whatever range that report last used on its own.
+ */
+export const SHARED_DATE_FILTER_KEY = 'all-reports';
+
+/**
+ * Which key the date filter is stored under: one shared entry when the user has opted in
+ * to a single range across reports, otherwise the report's own.
+ */
+export function getDateFilterScope(reportKey: string, isShared: boolean): string {
+  return isShared ? SHARED_DATE_FILTER_KEY : reportKey;
+}
+
+function dateFilterScope(reportKey: string) {
+  return getDateFilterScope(reportKey, !!ynabToolKit.options.SharedReportDateRange);
+}
+
 export function getStoredFilters(reportKey: string): FiltersType {
   return {
     accountFilterIds: getStoredAccountFilters(reportKey),
@@ -32,7 +51,7 @@ export function storeCategoryFilters(reportKey: string, categoryFilterIds: Set<s
 }
 
 export function storeDateFilters(reportKey: string, filters: FiltersType['dateFilter']) {
-  setToolkitStorageKey(generateStorageKey(reportKey, FilterType.Date), {
+  setToolkitStorageKey(generateStorageKey(dateFilterScope(reportKey), FilterType.Date), {
     fromDate: filters.fromDate ? filters.fromDate.toISOString() : null,
     toDate: filters.toDate ? filters.toDate.toISOString() : null,
   });
@@ -60,10 +79,13 @@ function getStoredCategoryFilters(reportKey: string) {
 }
 
 function getStoredDateFilters(reportKey: string) {
-  const stored = getToolkitStorageKey(generateStorageKey(reportKey, FilterType.Date), {
-    fromDate: null,
-    toDate: null,
-  });
+  const stored = getToolkitStorageKey(
+    generateStorageKey(dateFilterScope(reportKey), FilterType.Date),
+    {
+      fromDate: null,
+      toDate: null,
+    },
+  );
 
   let fromDate = getFirstMonthOfBudget();
   let toDate = getToday();
