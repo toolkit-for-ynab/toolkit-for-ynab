@@ -1,3 +1,5 @@
+import moment, { Moment } from 'moment';
+import { DateWithoutTime } from 'toolkit/types/ynab/window/ynab-utilities';
 import { YNABModalService } from 'toolkit/types/ynab/services/YNABModalService';
 import { getRouter, serviceLookup } from './ember';
 import { YNABBudgetService } from 'toolkit/types/ynab/services/YNABBudgetService';
@@ -18,6 +20,11 @@ export function getAllMonthlyBudgetCalculations() {
       entityManager.getMonthlyBudgetCalculationByMonthlyBudgetId(monthlyBudget.entityId),
     )
     .filter(Boolean);
+}
+
+// YNAB removed DateWithoutTime#toUTCMoment() (#3794).
+export function toUTCMoment(date: DateWithoutTime): Moment {
+  return moment(date.getUTCTime()).utc();
 }
 
 export function getCurrentBudgetDate() {

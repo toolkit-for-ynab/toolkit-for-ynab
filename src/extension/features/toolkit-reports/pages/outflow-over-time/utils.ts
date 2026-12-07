@@ -1,12 +1,7 @@
 import moment, { Moment } from 'moment';
 import { YNABTransaction } from 'toolkit/types/ynab/data/transaction';
 import { DateWithoutTime } from 'toolkit/types/ynab/window/ynab-utilities';
-
-declare module 'moment' {
-  interface Moment {
-    toUTCMoment(): Moment;
-  }
-}
+import { toUTCMoment } from 'toolkit/extension/utils/ynab';
 
 /**
  * Filter transactions to only outflows, and optionally non-Ready to Assign inflows.
@@ -76,7 +71,7 @@ export function groupTransactions(transactions: YNABTransaction[]) {
 
   for (const key of Object.keys(groupedByMonth)) {
     groupedByMonthAndDate[key] = groupBy(groupedByMonth[key], (transaction) =>
-      transaction.date.toUTCMoment().date(),
+      toUTCMoment(transaction.date).date(),
     );
   }
 
@@ -183,7 +178,7 @@ export function calculateAverageDailyForecast(
     // would dilute the average with artificial zeros.
     if (monthTxs.length === 0) continue;
 
-    const byDay = groupBy(monthTxs, (t) => t.date.toUTCMoment().date());
+    const byDay = groupBy(monthTxs, (t) => toUTCMoment(t.date).date());
 
     for (let pos = 0; pos < daysRemaining; pos++) {
       const histDay = histStartDay + pos;

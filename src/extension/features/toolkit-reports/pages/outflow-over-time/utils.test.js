@@ -43,32 +43,32 @@ describe('Utils', () => {
       const t1 = {
         outflow: 1,
         month: '2022-01',
-        date: { toUTCMoment: () => moment('2022-01-07T13:00:00.000Z') },
+        date: { getUTCTime: () => moment.utc('2022-01-07T13:00:00.000Z').valueOf() },
       };
       const t2 = {
         outflow: 2,
         month: '2022-01',
-        date: { toUTCMoment: () => moment('2022-01-04T13:00:00.000Z') },
+        date: { getUTCTime: () => moment.utc('2022-01-04T13:00:00.000Z').valueOf() },
       };
       const t3 = {
         outflow: 3,
         month: '2022-01',
-        date: { toUTCMoment: () => moment('2022-01-07T13:00:00.000Z') },
+        date: { getUTCTime: () => moment.utc('2022-01-07T13:00:00.000Z').valueOf() },
       };
       const t4 = {
         outflow: 4,
         month: '2022-02',
-        date: { toUTCMoment: () => moment('2022-02-13T13:00:00.000Z') },
+        date: { getUTCTime: () => moment.utc('2022-02-13T13:00:00.000Z').valueOf() },
       };
       const t5 = {
         outflow: 5,
         month: '2022-02',
-        date: { toUTCMoment: () => moment('2022-02-19T13:00:00.000Z') },
+        date: { getUTCTime: () => moment.utc('2022-02-19T13:00:00.000Z').valueOf() },
       };
       const t6 = {
         outflow: 6,
         month: '2022-03',
-        date: { toUTCMoment: () => moment('2022-03-24T13:00:00.000Z') },
+        date: { getUTCTime: () => moment.utc('2022-03-24T13:00:00.000Z').valueOf() },
       };
 
       const transactions = [t1, t2, t3, t4, t5, t6];
@@ -242,7 +242,7 @@ describe('Utils', () => {
       month,
       outflow,
       inflow,
-      date: { toUTCMoment: () => moment(isoDate) },
+      date: { getUTCTime: () => moment.utc(isoDate).valueOf() },
     });
 
     // Anchor: March 29 2024 → 2 days remaining (days 30 and 31).

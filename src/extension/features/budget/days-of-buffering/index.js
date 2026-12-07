@@ -1,5 +1,5 @@
 import { l10n } from 'toolkit/extension/utils/toolkit';
-import { getEntityManager } from 'toolkit/extension/utils/ynab';
+import { getEntityManager, toUTCMoment } from 'toolkit/extension/utils/ynab';
 import { Feature } from 'toolkit/extension/features/feature';
 import { isCurrentRouteBudgetPage } from 'toolkit/extension/utils/ynab';
 import { formatCurrency } from 'toolkit/extension/utils/currency';
@@ -126,7 +126,7 @@ export class DaysOfBuffering extends Feature {
     const { dates, totalOutflow, uniqueDates } = transactions.reduce(
       (reduced, current) => {
         const { amount, date } = current;
-        reduced.dates.push(date.toUTCMoment());
+        reduced.dates.push(toUTCMoment(date));
         reduced.uniqueDates.set(date.format());
         reduced.totalOutflow += amount;
         return reduced;

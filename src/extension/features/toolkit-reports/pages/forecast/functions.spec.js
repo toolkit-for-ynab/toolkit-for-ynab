@@ -10,7 +10,7 @@ function makeTransactions(inputs) {
     outflow: 0,
     ...input,
     date: {
-      toUTCMoment: () => moment(input?.date || '1995-12-25').utc(),
+      getUTCTime: () => moment.utc(input?.date || '1995-12-25').valueOf(),
     },
   }));
 }
