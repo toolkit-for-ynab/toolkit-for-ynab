@@ -1,5 +1,5 @@
 require('colors');
-const glob = require('glob');
+const { glob } = require('glob');
 const fs = require('fs');
 const path = require('path');
 const defaultFeatures = JSON.parse(
@@ -76,18 +76,13 @@ function run(callback) {
 }
 
 function gatherNewSettings() {
-  return new Promise((resolve, reject) => {
-    glob(`${NEW_SETTINGS_PROJECT_DIR}/**/settings.{js,ts}`, (error, files) => {
-      if (error) return reject(error);
-
-      resolve(
-        files.map((file) => {
-          const setting = require(path.join(__dirname, '..', file)); // eslint-disable-line global-require
-          return { file, setting };
-        }),
-      );
-    });
-  });
+  return glob(`${NEW_SETTINGS_PROJECT_DIR}/**/settings.{js,ts}`).then((files) =>
+    // glob v9+ no longer sorts; keep the generated settings stable.
+    files.sort().map((file) => {
+      const setting = require(path.join(__dirname, '..', file)); // eslint-disable-line global-require
+      return { file, setting };
+    }),
+  );
 }
 
 function isFeatureEnabled(setting) {

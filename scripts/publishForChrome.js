@@ -1,5 +1,5 @@
 const fs = require('fs');
-const glob = require('glob');
+const { glob, globSync } = require('glob');
 const path = require('path');
 const request = require('request');
 
@@ -28,7 +28,7 @@ function getEnvironmentVariables() {
 
 async function uploadToWebStore(environmentVariables) {
   // Look for our zip file to upload
-  let results = glob.sync(path.join(extensionDistPath, '*.zip'));
+  let results = globSync(path.join(extensionDistPath, '*.zip'));
 
   // Remove our 'source' zip.
   results = results.filter((result) => result.indexOf('source') < 0);
@@ -100,7 +100,7 @@ async function uploadSourcemapsToSentry({ sentryAuthToken }) {
     console.log(`Failed to create release for ${version}.\n`, error);
   }
 
-  glob(`${extensionDistPath}/**/*.{js,map}`, async (_, files) => {
+  glob(`${extensionDistPath}/**/*.{js,map}`).then(async (files) => {
     try {
       await Promise.all(
         files.map((filePath) => {

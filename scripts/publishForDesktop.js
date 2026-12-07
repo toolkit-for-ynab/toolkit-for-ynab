@@ -1,5 +1,5 @@
 const fs = require('fs');
-const glob = require('glob');
+const { globSync } = require('glob');
 const path = require('path');
 const rimraf = require('rimraf');
 
@@ -16,7 +16,7 @@ rimraf.sync(desktopUpdatesPath);
 fs.mkdirSync(desktopUpdatesPath);
 
 // Copy the extension over first.
-const filesToCopy = glob.sync(path.join(workspaceRoot, 'dist/toolkit-for-ynab-v*.zip'));
+const filesToCopy = globSync(path.join(workspaceRoot, 'dist/toolkit-for-ynab-v*.zip'));
 
 if (filesToCopy.length !== 1) {
   throw new Error(`There must be precisely one zip file to copy. Found ${filesToCopy.length}!`);

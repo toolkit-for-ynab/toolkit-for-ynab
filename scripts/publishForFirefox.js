@@ -1,5 +1,5 @@
 const path = require('path');
-const glob = require('glob');
+const { globSync } = require('glob');
 const fs = require('fs');
 const os = require('os');
 const { execFileSync } = require('child_process');
@@ -19,13 +19,13 @@ async function main() {
   const apiKey = getEnvOrExit('AMO_JWT_KEY');
   const apiSecret = getEnvOrExit('AMO_JWT_SECRET');
 
-  const [extensionZip] = glob.sync('toolkit-for-ynab-v*-firefox.zip', {
+  const [extensionZip] = globSync('toolkit-for-ynab-v*-firefox.zip', {
     cwd: DIST_DIR,
     absolute: true,
   });
   if (!extensionZip) throw new Error('No Firefox extension zip found in dist/');
 
-  const [sourceZip] = glob.sync('toolkit-for-ynab-source-v*-firefox.zip', {
+  const [sourceZip] = globSync('toolkit-for-ynab-source-v*-firefox.zip', {
     cwd: DIST_DIR,
     absolute: true,
   });

@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const glob = require('glob');
+const { globSync } = require('glob');
 
 const EXTENSION_ID = 'lmhdkkhepllpnondndgpgclfjnlofgjl';
 const DIST_DIR = path.join(__dirname, '..', 'dist');
@@ -19,7 +19,7 @@ async function main() {
   const clientSecret = getEnvOrExit('GOOGLE_CLIENT_SECRET');
   const refreshToken = getEnvOrExit('GOOGLE_REFRESH_TOKEN');
 
-  const zips = glob.sync('toolkit-for-ynab-v*-chrome.zip', { cwd: DIST_DIR, absolute: true });
+  const zips = globSync('toolkit-for-ynab-v*-chrome.zip', { cwd: DIST_DIR, absolute: true });
   if (zips.length !== 1) throw new Error(`Expected 1 Chrome zip, found ${zips.length}`);
 
   const webStore = require('chrome-webstore-upload').default({
