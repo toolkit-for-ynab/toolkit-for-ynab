@@ -1,4 +1,4 @@
-const glob = require('glob');
+const { glob } = require('glob');
 const fs = require('fs');
 const path = require('path');
 const acorn = require('acorn');
@@ -16,7 +16,8 @@ function getLocalizations(callback) {
   const toolkitStrings = {};
   const otherStrings = {};
 
-  glob(`${featuresProjectDir}/*/**/*.{js,jsx}`, (_, files) => {
+  glob(`${featuresProjectDir}/*/**/*.{js,jsx}`).then((files) => {
+    files.sort();
     files.forEach((fileName) => {
       const content = fs.readFileSync(fileName);
       const parsed = parser.parse(content, {
