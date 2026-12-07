@@ -23,10 +23,6 @@ body.tk-show-notification-column .ynab-grid-cell-notification {
   fill: currentColor;
 }
 
-.tk-matched-transaction--unapproved {
-  color: var(--iconFillPrimary, #696763);
-}
-
 /* YNAB's tooltip class sets the look; position and visibility are ours. */
 .tk-matched-transaction-tooltip {
   position: fixed;

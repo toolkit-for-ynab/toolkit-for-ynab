@@ -45,17 +45,13 @@ describe('ShowMatchedTransactions', () => {
     return row;
   }
 
-  function addTransaction(id: string, { snapshotAccepted = false, ...overrides } = {} as any) {
+  function addTransaction(id: string, overrides = {}) {
     transactions[id] = {
       entityId: id,
       accepted: true,
       importedDate: '2026-01-15',
       importedPayee: 'Example Payroll',
       matchedTransactionId: `import-${id}`,
-      matchedTransaction: {
-        entityId: `import-${id}`,
-        importedPayee: JSON.stringify({ accepted: snapshotAccepted }),
-      },
       originalImportedPayee: 'AUTOMATIC DEPOSIT, EXAMPLE PAYROLL PPD',
       ...overrides,
     };
@@ -128,20 +124,8 @@ describe('ShowMatchedTransactions', () => {
     expect(getIcon(row)).toBeNull();
   });
 
-  it('highlights only matches that were unapproved beforehand', () => {
-    addTransaction('auto');
-    addTransaction('approved', { snapshotAccepted: true });
-    const auto = addRow('auto');
-    const approved = addRow('approved');
-
-    feature.invoke();
-
-    expect(getIcon(auto)?.classList).toContain('tk-matched-transaction--unapproved');
-    expect(getIcon(approved)?.classList).not.toContain('tk-matched-transaction--unapproved');
-  });
-
   it("shows YNAB's imported payee in a YNAB-style tooltip while hovered", () => {
-    addTransaction('matched', { snapshotAccepted: true });
+    addTransaction('matched');
     const row = addRow('matched');
     feature.invoke();
 
@@ -178,16 +162,6 @@ describe('ShowMatchedTransactions', () => {
     icon?.dispatchEvent(new Event('blur'));
 
     expect(isShown()).toBe(false);
-  });
-
-  it('says when a transaction was matched while unapproved', () => {
-    addTransaction('auto');
-    const row = addRow('auto');
-    feature.invoke();
-
-    hover(getIcon(row));
-
-    expect(tooltipLines()[0]).toBe('Matched while unapproved');
   });
 
   it('formats the imported date the way YNAB does', () => {
@@ -234,7 +208,7 @@ describe('ShowMatchedTransactions', () => {
   });
 
   it('leaves missing details out of the tooltip', () => {
-    addTransaction('matched', { snapshotAccepted: true, importedDate: null, importedPayee: null });
+    addTransaction('matched', { importedDate: null, importedPayee: null });
     const row = addRow('matched');
     feature.invoke();
 
@@ -276,7 +250,7 @@ describe('ShowMatchedTransactions', () => {
 
   it('updates the icon when YNAB reuses a row for another match', () => {
     addTransaction('first');
-    addTransaction('second', { snapshotAccepted: true, importedPayee: 'Second Payee' });
+    addTransaction('second', { importedPayee: 'Second Payee' });
     const row = addRow('first');
     feature.invoke();
 
@@ -285,7 +259,6 @@ describe('ShowMatchedTransactions', () => {
     hover(getIcon(row));
 
     expect(row.querySelectorAll(ICON)).toHaveLength(1);
-    expect(getIcon(row)?.classList).not.toContain('tk-matched-transaction--unapproved');
     expect(tooltipLines()[1]).toBe('Imported as Second Payee');
   });
 
@@ -326,39 +299,34 @@ describe('ShowMatchedTransactions', () => {
     expect(getIcon(other)).not.toBeNull();
   });
 
-  it('highlights a match that was unapproved before an earlier pending match', () => {
-    addTransaction('matched', {
-      matchedTransaction: {
-        entityId: 'import-matched',
-        importedPayee: JSON.stringify({
-          accepted: true,
-          source: 'ImportedPending',
-          matchedImportedTransactionId: 'pending',
-        }),
-      },
-    });
-    transactions.pending = {
-      entityId: 'pending',
-      importedPayee: JSON.stringify({ accepted: false, source: 'Scheduler' }),
-      matchedTransactionId: 'matched',
-      source: 'matched_pending',
-    };
+  it.each(['ynab-grid-body', 'ynab-grid-body-row', 'ynab-grid-cell-notification'])(
+    'checks the rows when %s changes',
+    (className) => {
+      addTransaction('matched');
+      const row = addRow('matched');
+
+      feature.observe(new Set([className]));
+
+      expect(getIcon(row)).not.toBeNull();
+    },
+  );
+
+  it('ignores unrelated page changes', () => {
+    addTransaction('matched');
     const row = addRow('matched');
 
-    feature.invoke();
+    feature.observe(new Set(['modal']));
 
-    expect(getIcon(row)?.classList).toContain('tk-matched-transaction--unapproved');
+    expect(getIcon(row)).toBeNull();
   });
 
-  it('adds icons when the page changes or another account is opened', () => {
+  it('adds icons when another account is opened', () => {
     addTransaction('matched');
-    const first = addRow('matched');
-    feature.observe();
-    expect(getIcon(first)).not.toBeNull();
+    const row = addRow('matched');
 
-    const second = addRow('matched');
     feature.onRouteChanged();
-    expect(getIcon(second)).not.toBeNull();
+
+    expect(getIcon(row)).not.toBeNull();
   });
 
   it('does nothing outside the account register', () => {
@@ -366,7 +334,7 @@ describe('ShowMatchedTransactions', () => {
     addTransaction('matched');
     const row = addRow('matched');
 
-    feature.observe();
+    feature.observe(new Set(['ynab-grid-body']));
     feature.onRouteChanged();
 
     expect(feature.shouldInvoke()).toBe(false);

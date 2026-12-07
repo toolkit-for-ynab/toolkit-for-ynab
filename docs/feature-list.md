@@ -272,7 +272,7 @@ Change the default action of pressing "Enter" to save a transaction rather than 
 Add a tooltip showing the total available balance for a transaction's category after breifly hovering the transaction category.
 
 ## Show Matched Transactions
-Adds a link icon to matched transactions, with the imported payee and date on hover. A darker icon marks transactions that were unapproved when they were matched, which usually means YNAB approved them automatically.
+Adds a link icon to matched transactions, with the imported payee and date on hover.
 
 ## Show Reconcile Confetti
 Add a fun confetti animation when marking an account as reconciled to mark your tremendous achievement.

@@ -1,9 +1,8 @@
 import { Feature } from 'toolkit/extension/features/feature';
 import { getEntityManager, isCurrentRouteAccountsPage } from 'toolkit/extension/utils/ynab';
-import { getMatchInfo, MatchInfo } from './utils';
+import type { YNABTransaction } from 'toolkit/types/ynab/data/transaction';
 
 const ICON_CLASS = 'tk-matched-transaction';
-const UNAPPROVED_CLASS = `${ICON_CLASS}--unapproved`;
 const TOOLTIP_ID = 'tk-matched-transaction-tooltip';
 const TOOLTIP_GAP = 8;
 const SHOW_COLUMN_CLASS = 'tk-show-notification-column';
@@ -37,10 +36,18 @@ export class ShowMatchedTransactions extends Feature {
       .forEach((row) => this.updateRow(row));
   }
 
-  // Rows are reused while scrolling, so check them all. updateRow() makes no changes to rows that
-  // are already correct, so this doesn't retrigger itself.
-  observe() {
-    if (this.shouldInvoke()) {
+  // The notification cell is included because approving a transaction removes YNAB's button from
+  // it without changing the row.
+  observe(changedNodes: Set<string>) {
+    if (!this.shouldInvoke()) {
+      return;
+    }
+
+    if (
+      changedNodes.has('ynab-grid-body') ||
+      changedNodes.has('ynab-grid-body-row') ||
+      changedNodes.has('ynab-grid-cell-notification')
+    ) {
       this.invoke();
     }
   }
@@ -78,34 +85,24 @@ export class ShowMatchedTransactions extends Feature {
     }
 
     const label = getLabel(match);
-    if (
-      existingIcon?.dataset.tkLabel === label &&
-      existingIcon.classList.contains(UNAPPROVED_CLASS) === match.unapprovedBeforeMatch
-    ) {
+    if (existingIcon?.dataset.tkLabel === label) {
       return;
     }
 
     if (existingIcon) {
       this.removeIcon(existingIcon);
     }
-    cell.append(this.createIcon(label, match.unapprovedBeforeMatch));
+    cell.append(this.createIcon(label));
   }
 
   private getMatch(rowId: string | undefined) {
-    if (!rowId) {
-      return null;
-    }
-
-    const entityManager = getEntityManager();
-    return getMatchInfo(entityManager.getTransactionById(rowId), (id) =>
-      entityManager.getTransactionById(id),
-    );
+    const transaction = rowId ? getEntityManager().getTransactionById(rowId) : null;
+    return transaction?.matchedTransactionId ? transaction : null;
   }
 
-  private createIcon(label: string, unapprovedBeforeMatch: boolean) {
+  private createIcon(label: string) {
     const icon = document.createElement('span');
     icon.className = ICON_CLASS;
-    icon.classList.toggle(UNAPPROVED_CLASS, unapprovedBeforeMatch);
     icon.dataset.tkLabel = label;
     icon.tabIndex = 0;
     icon.setAttribute('role', 'img');
@@ -180,7 +177,7 @@ export class ShowMatchedTransactions extends Feature {
   }
 }
 
-function formatDate(date: NonNullable<MatchInfo['importedDate']>) {
+function formatDate(date: NonNullable<YNABTransaction['importedDate']>) {
   try {
     const dateFormatter =
       typeof ynab === 'undefined' ? undefined : ynab.YNABSharedLib?.dateFormatter;
@@ -195,10 +192,11 @@ function formatDate(date: NonNullable<MatchInfo['importedDate']>) {
   return String(date);
 }
 
-function getLabel({ importedAs, importedDate, unapprovedBeforeMatch }: MatchInfo) {
+// importedPayee is the name YNAB shows as "Imported as ...", not the bank's raw text.
+function getLabel({ importedPayee, importedDate }: YNABTransaction) {
   return [
-    unapprovedBeforeMatch ? 'Matched while unapproved' : 'Matched transaction',
-    importedAs && `Imported as ${importedAs}`,
+    'Matched transaction',
+    importedPayee && `Imported as ${importedPayee}`,
     importedDate && `Imported on ${formatDate(importedDate)}`,
   ]
     .filter(Boolean)
