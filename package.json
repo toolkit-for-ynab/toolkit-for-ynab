@@ -53,8 +53,8 @@
       "lcov"
     ],
     "moduleNameMapper": {
-      "toolkit/(.*)": "<rootDir>/src/$1",
-      "toolkit-reports/(.*)": "<rootDir>/src/extension/features/toolkit-reports/$1",
+      "^toolkit/(.*)": "<rootDir>/src/$1",
+      "^toolkit-reports/(.*)": "<rootDir>/src/extension/features/toolkit-reports/$1",
       "\\.(scss|css)$": "<rootDir>/src/test/mocks/style-mock.js",
       "react-markdown": "<rootDir>/src/test/mocks/react-markdown.js"
     },
@@ -109,7 +109,10 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-markdown": "^9.0.1",
-    "regression": "^2.0.1"
+    "regression": "^2.0.1",
+    "lucide-react": "^0.546.0",
+    "react-is": "^18.2.0",
+    "recharts": "^3.10.1"
   },
   "devDependencies": {
     "@babel/cli": "^7.19.3",
