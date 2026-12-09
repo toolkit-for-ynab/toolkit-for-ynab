@@ -214,6 +214,9 @@ Automatically fill the split transaction payee value, if empty, with the origina
 ## Automatically Mark Transaction as Cleared
 Automatically mark transaction as cleared when you enter it manually.
 
+## Automatically Reset Column Widths on Resize
+Automatically resets account register column widths when the browser window width or zoom changes.
+
 ## Bottom Notification Bar
 Move the notification bar to the bottom as an overlay preventing transactions from "jumping around."
 
