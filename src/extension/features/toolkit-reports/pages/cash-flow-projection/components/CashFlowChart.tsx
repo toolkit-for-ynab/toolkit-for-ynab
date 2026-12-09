@@ -1,17 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ReferenceLine,
-  CartesianGrid,
-  Cell,
-} from 'recharts';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import Highcharts from 'highcharts';
 import { DailyProjection, ProjectionSettings, ProjectedEvent, YnabAccount } from '../types';
 import { formatCurrency, formatDisplayDate } from '../projectionEngine';
 import {
@@ -25,7 +13,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-} from 'lucide-react';
+} from './Icons';
 
 interface CashFlowChartProps {
   data: DailyProjection[];
@@ -46,11 +34,26 @@ interface ChartPoint extends DailyProjection {
   netFlow: number;
 }
 
+function isoToUtcMs(dateStr: string): number {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return Date.UTC(y, (m || 1) - 1, d || 1);
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function getEventBadgeAndAmount(ev: ProjectedEvent): {
   badge: string | null;
   badgeClass: string;
   amountText: string;
   amountClass: string;
+  amountHex: string;
   subtitle: string | null;
 } {
   if (ev.isCreditCardAccrual) {
@@ -59,6 +62,7 @@ function getEventBadgeAndAmount(ev: ProjectedEvent): {
       badgeClass: 'bg-amber-950/80 text-amber-300 border-amber-800',
       amountText: '-' + formatCurrency(Math.abs(ev.amount)),
       amountClass: 'text-amber-300',
+      amountHex: '#fcd34d',
       subtitle: 'Deferred on card until settlement',
     };
   }
@@ -69,6 +73,7 @@ function getEventBadgeAndAmount(ev: ProjectedEvent): {
       badgeClass: 'bg-cyan-950/80 text-cyan-300 border-cyan-800',
       amountText: '$0.00',
       amountClass: 'text-cyan-300',
+      amountHex: '#67e8f9',
       subtitle: 'Transfer ' + formatCurrency(xferAmt) + ' (Net $0.00)',
     };
   }
@@ -78,6 +83,7 @@ function getEventBadgeAndAmount(ev: ProjectedEvent): {
       badgeClass: 'bg-amber-950/80 text-amber-300 border-amber-800',
       amountText: (ev.amount > 0 ? '+' : '') + formatCurrency(ev.amount),
       amountClass: ev.amount > 0 ? 'text-emerald-400' : 'text-rose-400',
+      amountHex: ev.amount > 0 ? '#34d399' : '#fb7185',
       subtitle: ev.accountName || null,
     };
   }
@@ -93,129 +99,119 @@ function getEventBadgeAndAmount(ev: ProjectedEvent): {
     badgeClass: typeBadge.badgeClass,
     amountText: (ev.amount > 0 ? '+' : '') + formatCurrency(ev.amount),
     amountClass: ev.amount > 0 ? 'text-emerald-400' : 'text-rose-400',
+    amountHex: ev.amount > 0 ? '#34d399' : '#fb7185',
     subtitle: [ev.accountName, ev.categoryName].filter(Boolean).join(' • ') || null,
   };
 }
 
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: Array<{ payload: ChartPoint }>;
-  mode: ChartMode;
-}
-
-const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload, mode }) => {
-  if (!active || !payload || !payload.length) return null;
-  const point = payload[0].payload;
+function buildTooltipHtml(point: ChartPoint, mode: ChartMode): string {
   const events = point.events || [];
   const previewLimit = 5;
   const previewEvents = events.slice(0, previewLimit);
 
+  let metricsHtml = '';
+  if (mode === 'balance') {
+    const balColor = point.endingBalance >= 0 ? '#5eead4' : '#fb7185';
+    const netColor = point.netFlow >= 0 ? '#34d399' : '#fb7185';
+    const netText = (point.netFlow > 0 ? '+' : '') + formatCurrency(point.netFlow);
+    metricsHtml =
+      '<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;">' +
+      '<span style="color:#94a3b8;">Closing Balance:</span>' +
+      '<strong style="font-family:monospace;color:' +
+      balColor +
+      ';">' +
+      formatCurrency(point.endingBalance) +
+      '</strong></div>' +
+      '<div style="display:flex;justify-content:space-between;gap:12px;font-size:11px;margin-bottom:8px;">' +
+      '<span style="color:#94a3b8;">Daily Net:</span>' +
+      '<strong style="font-family:monospace;color:' +
+      netColor +
+      ';">' +
+      netText +
+      '</strong></div>';
+  } else if (mode === 'net_flow') {
+    const netColor = point.netFlow >= 0 ? '#34d399' : '#fb7185';
+    const netText = (point.netFlow > 0 ? '+' : '') + formatCurrency(point.netFlow);
+    metricsHtml =
+      '<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;">' +
+      '<span style="color:#94a3b8;">Daily Net Flow:</span>' +
+      '<strong style="font-family:monospace;color:' +
+      netColor +
+      ';">' +
+      netText +
+      '</strong></div>' +
+      '<div style="display:flex;justify-content:space-between;gap:12px;font-size:11px;margin-bottom:8px;">' +
+      '<span style="color:#94a3b8;">Closing Balance:</span>' +
+      '<span style="font-family:monospace;color:#e2e8f0;">' +
+      formatCurrency(point.endingBalance) +
+      '</span></div>';
+  } else {
+    metricsHtml =
+      '<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;">' +
+      '<span style="color:#6ee7b7;">Cash Inflows:</span>' +
+      '<strong style="font-family:monospace;color:#34d399;">+' +
+      formatCurrency(point.inflow) +
+      '</strong></div>' +
+      '<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;">' +
+      '<span style="color:#fda4af;">Cash Outflows:</span>' +
+      '<strong style="font-family:monospace;color:#fb7185;">-' +
+      formatCurrency(point.outflow) +
+      '</strong></div>';
+  }
+
+  let eventsHtml =
+    '<div style="border-top:1px solid #1e293b;padding-top:6px;font-size:11px;color:#64748b;">No transactions on this day</div>';
+  if (previewEvents.length > 0) {
+    const rows = previewEvents
+      .map((ev) => {
+        const info = getEventBadgeAndAmount(ev);
+        return (
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-top:4px;">' +
+          '<span style="color:#e2e8f0;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+          escapeHtml(ev.title) +
+          '</span>' +
+          '<strong style="font-family:monospace;color:' +
+          info.amountHex +
+          ';white-space:nowrap;">' +
+          info.amountText +
+          '</strong></div>'
+        );
+      })
+      .join('');
+
+    const footerHint =
+      events.length > previewLimit
+        ? '+' +
+          (events.length - previewLimit) +
+          ' more — click day to pin &amp; scroll all ' +
+          events.length
+        : 'Click day on chart to pin &amp; inspect';
+
+    eventsHtml =
+      '<div style="border-top:1px solid #1e293b;padding-top:6px;">' +
+      '<div style="font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:#94a3b8;font-weight:600;margin-bottom:2px;">Transactions (' +
+      events.length +
+      ')</div>' +
+      rows +
+      '<div style="border-top:1px solid rgba(30,41,59,0.8);margin-top:6px;padding-top:5px;font-size:11px;font-weight:600;color:#5eead4;">' +
+      footerHint +
+      '</div></div>';
+  }
+
   return (
-    <div className="tk-cfp-chart-tooltip text-xs">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-1.5 mb-2">
-        <span className="font-bold text-white">{point.displayDate}</span>
-        <span className="font-mono text-[11px] text-slate-400">{point.date}</span>
-      </div>
-
-      {mode === 'balance' && (
-        <div className="space-y-1 mb-2">
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400">Closing Balance:</span>
-            <span
-              className={
-                'font-mono font-bold ' +
-                (point.endingBalance >= 0 ? 'text-teal-300' : 'text-rose-400')
-              }
-            >
-              {formatCurrency(point.endingBalance)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="text-slate-400">Daily Net:</span>
-            <span
-              className={
-                'font-mono font-semibold ' +
-                (point.netFlow >= 0 ? 'text-emerald-400' : 'text-rose-400')
-              }
-            >
-              {(point.netFlow > 0 ? '+' : '') + formatCurrency(point.netFlow)}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {mode === 'net_flow' && (
-        <div className="space-y-1 mb-2">
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400">Daily Net Flow:</span>
-            <span
-              className={
-                'font-mono font-bold ' + (point.netFlow >= 0 ? 'text-emerald-400' : 'text-rose-400')
-              }
-            >
-              {(point.netFlow > 0 ? '+' : '') + formatCurrency(point.netFlow)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="text-slate-400">Closing Balance:</span>
-            <span className="font-mono text-slate-200">{formatCurrency(point.endingBalance)}</span>
-          </div>
-        </div>
-      )}
-
-      {mode === 'in_out' && (
-        <div className="space-y-1 mb-2">
-          <div className="flex items-center justify-between">
-            <span className="text-emerald-300">Cash Inflows:</span>
-            <span className="font-mono font-bold text-emerald-400">
-              {'+' + formatCurrency(point.inflow)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-rose-300">Cash Outflows:</span>
-            <span className="font-mono font-bold text-rose-400">
-              {'-' + formatCurrency(point.outflow)}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {previewEvents.length > 0 ? (
-        <div className="border-t border-slate-800 pt-2 space-y-1.5">
-          <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
-            {'Transactions (' + events.length + ')'}
-          </div>
-          {previewEvents.map((ev, idx) => {
-            const info = getEventBadgeAndAmount(ev);
-            return (
-              <div
-                key={(ev.id || 'ev') + '-' + idx}
-                className="flex items-start justify-between gap-2"
-              >
-                <span className="text-slate-200 truncate">{ev.title}</span>
-                <span className={'font-mono font-semibold shrink-0 ' + info.amountClass}>
-                  {info.amountText}
-                </span>
-              </div>
-            );
-          })}
-          <div className="pt-1.5 mt-1 border-t border-slate-800/80 text-[11px] font-semibold text-teal-300">
-            {events.length > previewLimit
-              ? '+' +
-                (events.length - previewLimit) +
-                ' more — click day to pin & scroll all ' +
-                events.length
-              : 'Click day on chart to pin & inspect'}
-          </div>
-        </div>
-      ) : (
-        <div className="border-t border-slate-800 pt-1.5 text-[11px] text-slate-500">
-          No transactions on this day
-        </div>
-      )}
-    </div>
+    '<div class="tk-cfp-chart-tooltip text-xs" style="min-width:240px;max-width:320px;">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:6px;margin-bottom:8px;">' +
+    '<strong style="color:#ffffff;">' +
+    escapeHtml(point.displayDate) +
+    '</strong>' +
+    '<span style="font-family:monospace;font-size:11px;color:#94a3b8;">' +
+    escapeHtml(point.date) +
+    '</span></div>' +
+    metricsHtml +
+    eventsHtml +
+    '</div>'
   );
-};
+}
 
 export const CashFlowChart: React.FC<CashFlowChartProps> = ({
   data,
@@ -228,6 +224,8 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
 }) => {
   const [chartMode, setChartMode] = useState<ChartMode>('balance');
   const [pinnedDate, setPinnedDate] = useState<string | null>(selectedDate || null);
+  const chartContainerRef = useRef<HTMLDivElement | null>(null);
+  const onPointClickRef = useRef<(dateStr: string) => void>(() => {});
 
   const includedAccounts = useMemo(() => {
     return accounts.filter((a) => a.includedInProjection);
@@ -265,6 +263,12 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
     });
   }, [data]);
 
+  const chartPointByDate = useMemo(() => {
+    const map = new Map<string, ChartPoint>();
+    chartData.forEach((pt) => map.set(pt.date, pt));
+    return map;
+  }, [chartData]);
+
   const whatIfEvents = useMemo(() => {
     return data.flatMap((d) => (d.events || []).filter((e) => e.type === 'what_if'));
   }, [data]);
@@ -293,19 +297,219 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
   const pinnedPoint = pinnedIndex >= 0 ? chartData[pinnedIndex] : null;
   const pinOnLeft = pinnedIndex >= 0 && pinnedIndex >= Math.floor(chartData.length * 0.6);
 
-  const pinDay = (dateStr?: string) => {
-    if (!dateStr) return;
+  onPointClickRef.current = (dateStr: string) => {
     setPinnedDate((prev) => (prev === dateStr ? null : dateStr));
   };
 
-  const handleChartClick = (e: any) => {
-    const clickedDate =
-      e?.activePayload?.[0]?.payload?.date ||
-      (e?.activeLabel ? chartData.find((d) => d.displayDate === e.activeLabel)?.date : undefined);
-    if (clickedDate) {
-      setPinnedDate(clickedDate);
+  useEffect(() => {
+    if (!chartContainerRef.current) return;
+
+    const yAxisPlotLines: Highcharts.YAxisPlotLinesOptions[] = [
+      {
+        value: 0,
+        color: '#475569',
+        dashStyle: chartMode === 'balance' ? 'Dash' : 'Solid',
+        width: 1,
+        zIndex: 3,
+      },
+    ];
+
+    if (chartMode === 'balance' && safetyBuffer > 0) {
+      yAxisPlotLines.push({
+        value: safetyBuffer,
+        color: '#f59e0b',
+        dashStyle: 'ShortDash',
+        width: 1.5,
+        zIndex: 4,
+        label: {
+          text: 'Buffer ' + formatCurrency(safetyBuffer),
+          align: 'right',
+          x: -6,
+          y: -5,
+          style: { color: '#fbbf24', fontSize: '10px' },
+        },
+      });
     }
-  };
+
+    const xAxisPlotLines: Highcharts.XAxisPlotLinesOptions[] = pinnedPoint
+      ? [
+          {
+            value: isoToUtcMs(pinnedPoint.date),
+            color: '#2dd4bf',
+            width: 1.5,
+            dashStyle: 'Dash',
+            zIndex: 5,
+          },
+        ]
+      : [];
+
+    const series: Highcharts.SeriesOptionsType[] =
+      chartMode === 'balance'
+        ? [
+            {
+              type: 'area',
+              name: 'Closing Balance',
+              color: '#14b8a6',
+              lineWidth: 2.5,
+              fillColor: {
+                linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
+                stops: [
+                  [0, 'rgba(20, 184, 166, 0.35)'],
+                  [1, 'rgba(20, 184, 166, 0.02)'],
+                ],
+              },
+              marker: {
+                enabled: false,
+                states: {
+                  hover: {
+                    enabled: true,
+                    radius: 5,
+                    fillColor: '#2dd4bf',
+                    lineColor: '#0f172a',
+                    lineWidth: 2,
+                  },
+                },
+              },
+              data: chartData.map((d) => ({
+                x: isoToUtcMs(d.date),
+                y: d.endingBalance,
+                custom: { dateStr: d.date },
+              })),
+            },
+          ]
+        : chartMode === 'net_flow'
+        ? [
+            {
+              type: 'column',
+              name: 'Daily Net Flow',
+              color: '#10b981',
+              negativeColor: '#f43f5e',
+              borderWidth: 0,
+              borderRadius: 3,
+              data: chartData.map((d) => ({
+                x: isoToUtcMs(d.date),
+                y: d.netFlow,
+                custom: { dateStr: d.date },
+              })),
+            },
+          ]
+        : [
+            {
+              type: 'column',
+              name: 'Cash Inflows',
+              color: '#10b981',
+              borderWidth: 0,
+              borderRadius: 3,
+              data: chartData.map((d) => ({
+                x: isoToUtcMs(d.date),
+                y: d.inflow,
+                custom: { dateStr: d.date },
+              })),
+            },
+            {
+              type: 'column',
+              name: 'Cash Outflows',
+              color: '#f43f5e',
+              borderWidth: 0,
+              borderRadius: 3,
+              data: chartData.map((d) => ({
+                x: isoToUtcMs(d.date),
+                y: d.outflow,
+                custom: { dateStr: d.date },
+              })),
+            },
+          ];
+
+    const chart = Highcharts.chart(chartContainerRef.current, {
+      chart: {
+        backgroundColor: 'transparent',
+        style: { fontFamily: 'inherit' },
+        spacingTop: 12,
+        spacingRight: 16,
+        spacingLeft: 4,
+        spacingBottom: 8,
+      },
+      title: { text: undefined },
+      credits: { enabled: false },
+      legend: {
+        enabled: chartMode === 'in_out',
+        itemStyle: { color: '#cbd5e1', fontSize: '11px' },
+        itemHoverStyle: { color: '#ffffff' },
+      },
+      xAxis: {
+        type: 'datetime',
+        lineColor: '#334155',
+        tickColor: '#334155',
+        dateTimeLabelFormats: {
+          day: '%b %d',
+          week: '%b %d',
+          month: '%b %Y',
+        },
+        labels: { style: { color: '#94a3b8', fontSize: '11px' } },
+        plotLines: xAxisPlotLines,
+      },
+      yAxis: {
+        title: { text: undefined },
+        min: chartMode === 'balance' ? yMin : undefined,
+        max: chartMode === 'balance' ? yMax : undefined,
+        gridLineColor: '#1e293b',
+        gridLineDashStyle: 'Dash',
+        labels: {
+          style: { color: '#94a3b8', fontSize: '11px' },
+          formatter: function () {
+            const val = Number(this.value || 0);
+            return '$' + (Math.abs(val) >= 1000 ? (val / 1000).toFixed(1) + 'k' : String(val));
+          },
+        },
+        plotLines: yAxisPlotLines,
+      },
+      tooltip: {
+        useHTML: true,
+        shared: chartMode === 'in_out',
+        backgroundColor: 'transparent',
+        borderWidth: 0,
+        padding: 0,
+        shadow: false,
+        formatter: function () {
+          const ctx = this as unknown as {
+            point?: { options?: { custom?: { dateStr?: string } } };
+            points?: Array<{ point?: { options?: { custom?: { dateStr?: string } } } }>;
+          };
+          const dateStr =
+            ctx.point?.options?.custom?.dateStr || ctx.points?.[0]?.point?.options?.custom?.dateStr;
+          if (!dateStr) return false;
+          const pt = chartPointByDate.get(dateStr);
+          if (!pt) return false;
+          return buildTooltipHtml(pt, chartMode);
+        },
+      },
+      plotOptions: {
+        series: {
+          turboThreshold: 0,
+          cursor: 'pointer',
+          point: {
+            events: {
+              click: function () {
+                const pt = this as unknown as { options?: { custom?: { dateStr?: string } } };
+                const dateStr = pt.options?.custom?.dateStr;
+                if (dateStr) {
+                  onPointClickRef.current(dateStr);
+                }
+              },
+            },
+          },
+          states: {
+            inactive: { enabled: false },
+          },
+        },
+      },
+      series,
+    });
+
+    return () => {
+      chart.destroy();
+    };
+  }, [chartData, chartPointByDate, chartMode, safetyBuffer, yMin, yMax, pinnedPoint]);
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
@@ -413,183 +617,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
       </div>
 
       <div className="relative w-full h-[360px] sm:h-[400px]">
-        <ResponsiveContainer width="100%" height="100%">
-          {chartMode === 'balance' ? (
-            <AreaChart
-              data={chartData}
-              margin={{ top: 10, right: 16, left: 4, bottom: 0 }}
-              onClick={handleChartClick}
-            >
-              <defs>
-                <linearGradient id="cfpBalanceGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#14b8a6" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#14b8a6" stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-              <XAxis
-                dataKey="displayDate"
-                stroke="#64748b"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
-                minTickGap={24}
-              />
-              <YAxis
-                domain={[yMin, yMax]}
-                stroke="#64748b"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
-                tickFormatter={(val: number) =>
-                  '$' + (Math.abs(val) >= 1000 ? (val / 1000).toFixed(1) + 'k' : String(val))
-                }
-                width={62}
-              />
-              <Tooltip content={<CustomTooltip mode="balance" />} />
-              <ReferenceLine y={0} stroke="#475569" strokeDasharray="3 3" />
-              {safetyBuffer > 0 && (
-                <ReferenceLine
-                  y={safetyBuffer}
-                  stroke="#f59e0b"
-                  strokeDasharray="4 4"
-                  label={{
-                    value: 'Buffer ' + formatCurrency(safetyBuffer),
-                    position: 'insideTopRight',
-                    fill: '#fbbf24',
-                    fontSize: 10,
-                  }}
-                />
-              )}
-              {pinnedPoint && (
-                <ReferenceLine
-                  x={pinnedPoint.displayDate}
-                  stroke="#2dd4bf"
-                  strokeWidth={1.5}
-                  strokeDasharray="3 3"
-                />
-              )}
-              <Area
-                type="monotone"
-                dataKey="endingBalance"
-                name="Closing Balance"
-                stroke="#14b8a6"
-                strokeWidth={2.5}
-                fillOpacity={1}
-                fill="url(#cfpBalanceGradient)"
-                activeDot={{
-                  r: 6,
-                  fill: '#2dd4bf',
-                  stroke: '#0f172a',
-                  strokeWidth: 2,
-                  cursor: 'pointer',
-                  onClick: (_ev: any, dotProps: any) => {
-                    pinDay(dotProps?.payload?.date);
-                  },
-                }}
-              />
-            </AreaChart>
-          ) : chartMode === 'net_flow' ? (
-            <BarChart
-              data={chartData}
-              margin={{ top: 10, right: 16, left: 4, bottom: 0 }}
-              onClick={handleChartClick}
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-              <XAxis
-                dataKey="displayDate"
-                stroke="#64748b"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
-                minTickGap={24}
-              />
-              <YAxis
-                stroke="#64748b"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
-                tickFormatter={(val: number) =>
-                  '$' + (Math.abs(val) >= 1000 ? (val / 1000).toFixed(1) + 'k' : String(val))
-                }
-                width={62}
-              />
-              <Tooltip
-                content={<CustomTooltip mode="net_flow" />}
-                cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
-              />
-              <ReferenceLine y={0} stroke="#475569" />
-              {pinnedPoint && (
-                <ReferenceLine
-                  x={pinnedPoint.displayDate}
-                  stroke="#2dd4bf"
-                  strokeWidth={1.5}
-                  strokeDasharray="3 3"
-                />
-              )}
-              <Bar
-                dataKey="netFlow"
-                name="Daily Net Flow"
-                radius={[4, 4, 0, 0]}
-                cursor="pointer"
-                onClick={(barData: any) => {
-                  pinDay(barData?.payload?.date || barData?.date);
-                }}
-              >
-                {chartData.map((entry) => (
-                  <Cell key={entry.date} fill={entry.netFlow >= 0 ? '#10b981' : '#f43f5e'} />
-                ))}
-              </Bar>
-            </BarChart>
-          ) : (
-            <BarChart
-              data={chartData}
-              margin={{ top: 10, right: 16, left: 4, bottom: 0 }}
-              onClick={handleChartClick}
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-              <XAxis
-                dataKey="displayDate"
-                stroke="#64748b"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
-                minTickGap={24}
-              />
-              <YAxis
-                stroke="#64748b"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
-                tickFormatter={(val: number) =>
-                  '$' + (Math.abs(val) >= 1000 ? (val / 1000).toFixed(1) + 'k' : String(val))
-                }
-                width={62}
-              />
-              <Tooltip
-                content={<CustomTooltip mode="in_out" />}
-                cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
-              />
-              <ReferenceLine y={0} stroke="#475569" />
-              {pinnedPoint && (
-                <ReferenceLine
-                  x={pinnedPoint.displayDate}
-                  stroke="#2dd4bf"
-                  strokeWidth={1.5}
-                  strokeDasharray="3 3"
-                />
-              )}
-              <Bar
-                dataKey="inflow"
-                name="Cash Inflows"
-                fill="#10b981"
-                radius={[4, 4, 0, 0]}
-                cursor="pointer"
-                onClick={(barData: any) => {
-                  pinDay(barData?.payload?.date || barData?.date);
-                }}
-              />
-              <Bar
-                dataKey="outflow"
-                name="Cash Outflows"
-                fill="#f43f5e"
-                radius={[4, 4, 0, 0]}
-                cursor="pointer"
-                onClick={(barData: any) => {
-                  pinDay(barData?.payload?.date || barData?.date);
-                }}
-              />
-            </BarChart>
-          )}
-        </ResponsiveContainer>
+        <div ref={chartContainerRef} className="w-full h-full" />
 
         {pinnedPoint && (
           <div

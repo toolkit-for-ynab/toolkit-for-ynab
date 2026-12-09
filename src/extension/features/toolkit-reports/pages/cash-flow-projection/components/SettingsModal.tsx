@@ -1,6 +1,6 @@
 import React from 'react';
 import { ProjectionSettings, GoalDistribution } from '../types';
-import { Sliders, X, ShieldCheck, Calendar, Layers, Laptop, CheckCircle2 } from 'lucide-react';
+import { Sliders, X, ShieldCheck, Calendar, Layers, Laptop, CheckCircle2 } from './Icons';
 
 interface SettingsModalProps {
   isOpen: boolean;

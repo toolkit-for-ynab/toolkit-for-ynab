@@ -12,7 +12,7 @@ import {
   Trash2,
   Sliders,
   DollarSign,
-} from 'lucide-react';
+} from './Icons';
 
 interface AccountsManagerProps {
   accounts: YnabAccount[];

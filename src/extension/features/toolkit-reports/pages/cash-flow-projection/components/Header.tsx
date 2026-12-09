@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  TrendingUp,
-  Link2,
-  RefreshCw,
-  Sliders,
-  Calendar,
-  Layers,
-  ShieldCheck,
-  Zap,
-} from 'lucide-react';
+import { TrendingUp, Link2, RefreshCw, Sliders, Calendar, Layers, ShieldCheck, Zap } from './Icons';
 import { ProjectionSettings } from '../types';
 
 interface HeaderProps {

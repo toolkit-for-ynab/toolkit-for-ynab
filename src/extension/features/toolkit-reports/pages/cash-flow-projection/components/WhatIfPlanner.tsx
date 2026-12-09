@@ -16,7 +16,7 @@ import {
   Layers,
   Clock,
   Building,
-} from 'lucide-react';
+} from './Icons';
 
 interface WhatIfPlannerProps {
   whatIfs: WhatIfTransaction[];

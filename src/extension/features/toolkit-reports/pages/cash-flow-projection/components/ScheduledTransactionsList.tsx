@@ -35,7 +35,7 @@ import {
   Layers,
   ChevronDown,
   ChevronUp,
-} from 'lucide-react';
+} from './Icons';
 
 interface ScheduledTransactionsListProps {
   transactions: YnabScheduledTransaction[];

@@ -9,7 +9,7 @@ import {
   ArrowDownRight,
   ShieldCheck,
   Calendar,
-} from 'lucide-react';
+} from './Icons';
 import { ProjectionSummary, ProjectionSettings, YnabAccount } from '../types';
 import { formatCurrency, formatDisplayDate } from '../projectionEngine';
 

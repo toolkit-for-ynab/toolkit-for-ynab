@@ -1,15 +1,7 @@
 import React from 'react';
 import { YnabCategoryGoal, GoalDistribution, ProjectionSettings } from '../types';
 import { formatCurrency, interpretYnabGoalCadence } from '../projectionEngine';
-import {
-  Target,
-  ShieldCheck,
-  ToggleLeft,
-  ToggleRight,
-  Sparkles,
-  Clock,
-  RotateCcw,
-} from 'lucide-react';
+import { Target, ShieldCheck, ToggleLeft, ToggleRight, Sparkles, Clock, RotateCcw } from './Icons';
 
 interface BudgetGoalsManagerProps {
   goals: YnabCategoryGoal[];

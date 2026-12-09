@@ -15,7 +15,7 @@ import {
   Building,
   ArrowRightLeft,
   CreditCard,
-} from 'lucide-react';
+} from './Icons';
 
 interface LedgerTimelineProps {
   data: DailyProjection[];

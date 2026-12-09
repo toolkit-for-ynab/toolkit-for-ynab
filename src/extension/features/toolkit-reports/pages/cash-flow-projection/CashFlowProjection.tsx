@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { CheckCircle2, AlertCircle, X } from './components/Icons';
 import type { YNABTransaction } from 'toolkit/types/ynab/data/transaction';
 import type {
   YnabAccount,

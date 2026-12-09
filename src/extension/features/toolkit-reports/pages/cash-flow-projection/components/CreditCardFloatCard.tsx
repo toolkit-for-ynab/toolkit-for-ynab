@@ -14,7 +14,7 @@ import {
   Info,
   Layers,
   PlusCircle,
-} from 'lucide-react';
+} from './Icons';
 import { CreditCardObligation, YnabAccount } from '../types';
 
 interface CreditCardFloatCardProps {
