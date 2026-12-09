@@ -7,6 +7,8 @@ interface FeatureSettingBaseConfig {
   description: string;
   default: FeatureSetting;
   hidden?: boolean;
+  /** Settings-only feature: `generateFeatureIndex` emits no import, so it needs no Feature class. */
+  isSubFeature?: boolean;
 }
 
 interface FeatureSettingSelectOption {
