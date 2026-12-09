@@ -8,32 +8,43 @@ function getWeekNumber(date: Moment) {
   return date.diff(moment([1970, 0, 1]).utc(), 'week');
 }
 
+/** Empty rather than throwing: `Array(n)` rejects a negative, fractional or NaN length. */
 function range(start: number, end: number) {
-  // https://jasonwatmore.com/post/2021/10/02/vanilla-js-create-an-array-with-a-range-of-numbers-in-a-javascript
-  return [...Array(end - start + 1).keys()].map((x) => x + start);
+  const length = end - start + 1;
+  if (!Number.isInteger(length) || length <= 0) {
+    return [];
+  }
+
+  return Array.from({ length }, (_unused, offset) => offset + start);
 }
 
 function makeWeeks(transactions: YNABTransaction[]): Record<number, number> {
-  if (!transactions?.length) return [];
+  const totalsByWeek = new Map<number, number>();
+  let firstWeek = Infinity;
+  let lastWeek = -Infinity;
 
-  const sortedTransactions = [...transactions].sort((a, b) => {
-    return toUTCMoment(a.date).valueOf() - toUTCMoment(b.date).valueOf();
-  });
+  for (const transaction of transactions) {
+    const week = getWeekNumber(toUTCMoment(transaction.date));
+    // An undated or malformed transaction yields NaN, which would poison the week range.
+    if (!Number.isFinite(week)) {
+      continue;
+    }
 
-  const startWeek = getWeekNumber(toUTCMoment(sortedTransactions[0].date));
-  const endWeek = getWeekNumber(
-    toUTCMoment(sortedTransactions[sortedTransactions.length - 1].date),
+    firstWeek = Math.min(firstWeek, week);
+    lastWeek = Math.max(lastWeek, week);
+
+    if (transaction.payeeName === 'Starting Balance') {
+      continue;
+    }
+
+    const net = transaction.inflow - transaction.outflow;
+    totalsByWeek.set(week, (totalsByWeek.get(week) ?? 0) + net);
+  }
+
+  // Weeks with no activity stay in the series as zeroes: the forecast samples them too.
+  return Object.fromEntries(
+    range(firstWeek, lastWeek).map((week) => [week, totalsByWeek.get(week) ?? 0]),
   );
-
-  return range(startWeek, endWeek).reduce((accumulator, current) => {
-    const matches = transactions.filter(
-      (t) => getWeekNumber(toUTCMoment(t.date)) === current && t.payeeName !== 'Starting Balance',
-    );
-    return {
-      ...accumulator,
-      [current]: matches.reduce((acc, cur) => acc + cur.inflow - cur.outflow, 0),
-    };
-  }, {});
 }
 
 function calculateNetWorth(transactions: YNABTransaction[]) {

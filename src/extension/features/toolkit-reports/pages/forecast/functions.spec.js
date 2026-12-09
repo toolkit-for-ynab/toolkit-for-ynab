@@ -187,4 +187,41 @@ describe('forecast page functions', () => {
     // but not initial net worth
     expect(result[0][0]).toEqual(1);
   });
+  it('survives a transaction with an unparseable date', async () => {
+    random.mockImplementation((list) => list[0]);
+
+    const transactions = [
+      { inflow: 1, outflow: 0, date: { getUTCTime: () => NaN } },
+      { inflow: 2, outflow: 0, date: { getUTCTime: () => moment.utc('1995-11-20').valueOf() } },
+    ];
+
+    const result = generateForecasts(transactions, transactions, {
+      accountFilterIds: new Set(),
+    });
+
+    expect(result).toHaveLength(100);
+    expect(result[0][0]).toEqual(5);
+  });
+
+  it('survives every transaction having an unparseable date', async () => {
+    random.mockImplementation((list) => list[0]);
+
+    const transactions = [{ inflow: 1, outflow: 0, date: { getUTCTime: () => NaN } }];
+
+    const result = generateForecasts(transactions, transactions, {
+      accountFilterIds: new Set(),
+    });
+
+    expect(result).toHaveLength(100);
+    expect(result[0][0]).toEqual(0);
+  });
+
+  it('survives a date range that produces no weeks', async () => {
+    random.mockImplementation((list) => list[0]);
+
+    const result = generateForecasts([], [], { accountFilterIds: new Set() });
+
+    expect(result).toHaveLength(100);
+    expect(result[0]).toHaveLength(10 * 52);
+  });
 });
