@@ -34,6 +34,102 @@ interface ChartPoint extends DailyProjection {
   netFlow: number;
 }
 
+interface ChartThemePalette {
+  isDark: boolean;
+  axisText: string;
+  axisLine: string;
+  gridLine: string;
+  legendText: string;
+  legendHover: string;
+  zeroLine: string;
+  bufferLine: string;
+  bufferLabel: string;
+  areaColor: string;
+  areaTopFill: string;
+  areaBottomFill: string;
+  areaHoverFill: string;
+  areaHoverBorder: string;
+  positiveColor: string;
+  negativeColor: string;
+  pinnedLine: string;
+  tooltipTitle: string;
+  tooltipMuted: string;
+  tooltipValue: string;
+  tooltipDivider: string;
+  tooltipPos: string;
+  tooltipNeg: string;
+  tooltipTeal: string;
+  tooltipAmber: string;
+  tooltipCyan: string;
+  tooltipInflowLabel: string;
+  tooltipOutflowLabel: string;
+}
+
+function getThemePalette(isDark: boolean): ChartThemePalette {
+  if (isDark) {
+    return {
+      isDark: true,
+      axisText: '#94a3b8',
+      axisLine: '#334155',
+      gridLine: '#1e293b',
+      legendText: '#cbd5e1',
+      legendHover: '#ffffff',
+      zeroLine: '#475569',
+      bufferLine: '#f59e0b',
+      bufferLabel: '#fbbf24',
+      areaColor: '#14b8a6',
+      areaTopFill: 'rgba(20, 184, 166, 0.35)',
+      areaBottomFill: 'rgba(20, 184, 166, 0.02)',
+      areaHoverFill: '#2dd4bf',
+      areaHoverBorder: '#0f172a',
+      positiveColor: '#10b981',
+      negativeColor: '#f43f5e',
+      pinnedLine: '#2dd4bf',
+      tooltipTitle: '#ffffff',
+      tooltipMuted: '#94a3b8',
+      tooltipValue: '#e2e8f0',
+      tooltipDivider: '#1e293b',
+      tooltipPos: '#34d399',
+      tooltipNeg: '#fb7185',
+      tooltipTeal: '#5eead4',
+      tooltipAmber: '#fcd34d',
+      tooltipCyan: '#67e8f9',
+      tooltipInflowLabel: '#6ee7b7',
+      tooltipOutflowLabel: '#fda4af',
+    };
+  }
+  return {
+    isDark: false,
+    axisText: '#475569',
+    axisLine: '#cbd5e1',
+    gridLine: '#e2e8f0',
+    legendText: '#334155',
+    legendHover: '#0f172a',
+    zeroLine: '#94a3b8',
+    bufferLine: '#d97706',
+    bufferLabel: '#b45309',
+    areaColor: '#0d9488',
+    areaTopFill: 'rgba(13, 148, 136, 0.24)',
+    areaBottomFill: 'rgba(13, 148, 136, 0.02)',
+    areaHoverFill: '#0f766e',
+    areaHoverBorder: '#ffffff',
+    positiveColor: '#059669',
+    negativeColor: '#e11d48',
+    pinnedLine: '#0d9488',
+    tooltipTitle: '#0f172a',
+    tooltipMuted: '#475569',
+    tooltipValue: '#1e293b',
+    tooltipDivider: '#e2e8f0',
+    tooltipPos: '#059669',
+    tooltipNeg: '#be123c',
+    tooltipTeal: '#0f766e',
+    tooltipAmber: '#b45309',
+    tooltipCyan: '#0e7490',
+    tooltipInflowLabel: '#047857',
+    tooltipOutflowLabel: '#be123c',
+  };
+}
+
 function isoToUtcMs(dateStr: string): number {
   const [y, m, d] = dateStr.split('-').map(Number);
   return Date.UTC(y, (m || 1) - 1, d || 1);
@@ -48,7 +144,10 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function getEventBadgeAndAmount(ev: ProjectedEvent): {
+function getEventBadgeAndAmount(
+  ev: ProjectedEvent,
+  palette: ChartThemePalette,
+): {
   badge: string | null;
   badgeClass: string;
   amountText: string;
@@ -62,7 +161,7 @@ function getEventBadgeAndAmount(ev: ProjectedEvent): {
       badgeClass: 'bg-amber-950/80 text-amber-300 border-amber-800',
       amountText: '-' + formatCurrency(Math.abs(ev.amount)),
       amountClass: 'text-amber-300',
-      amountHex: '#fcd34d',
+      amountHex: palette.tooltipAmber,
       subtitle: 'Deferred on card until settlement',
     };
   }
@@ -73,7 +172,7 @@ function getEventBadgeAndAmount(ev: ProjectedEvent): {
       badgeClass: 'bg-cyan-950/80 text-cyan-300 border-cyan-800',
       amountText: '$0.00',
       amountClass: 'text-cyan-300',
-      amountHex: '#67e8f9',
+      amountHex: palette.tooltipCyan,
       subtitle: 'Transfer ' + formatCurrency(xferAmt) + ' (Net $0.00)',
     };
   }
@@ -83,7 +182,7 @@ function getEventBadgeAndAmount(ev: ProjectedEvent): {
       badgeClass: 'bg-amber-950/80 text-amber-300 border-amber-800',
       amountText: (ev.amount > 0 ? '+' : '') + formatCurrency(ev.amount),
       amountClass: ev.amount > 0 ? 'text-emerald-400' : 'text-rose-400',
-      amountHex: ev.amount > 0 ? '#34d399' : '#fb7185',
+      amountHex: ev.amount > 0 ? palette.tooltipPos : palette.tooltipNeg,
       subtitle: ev.accountName || null,
     };
   }
@@ -99,75 +198,99 @@ function getEventBadgeAndAmount(ev: ProjectedEvent): {
     badgeClass: typeBadge.badgeClass,
     amountText: (ev.amount > 0 ? '+' : '') + formatCurrency(ev.amount),
     amountClass: ev.amount > 0 ? 'text-emerald-400' : 'text-rose-400',
-    amountHex: ev.amount > 0 ? '#34d399' : '#fb7185',
+    amountHex: ev.amount > 0 ? palette.tooltipPos : palette.tooltipNeg,
     subtitle: [ev.accountName, ev.categoryName].filter(Boolean).join(' • ') || null,
   };
 }
 
-function buildTooltipHtml(point: ChartPoint, mode: ChartMode): string {
+function buildTooltipHtml(point: ChartPoint, mode: ChartMode, palette: ChartThemePalette): string {
   const events = point.events || [];
   const previewLimit = 5;
   const previewEvents = events.slice(0, previewLimit);
 
   let metricsHtml = '';
   if (mode === 'balance') {
-    const balColor = point.endingBalance >= 0 ? '#5eead4' : '#fb7185';
-    const netColor = point.netFlow >= 0 ? '#34d399' : '#fb7185';
+    const balColor = point.endingBalance >= 0 ? palette.tooltipTeal : palette.tooltipNeg;
+    const netColor = point.netFlow >= 0 ? palette.tooltipPos : palette.tooltipNeg;
     const netText = (point.netFlow > 0 ? '+' : '') + formatCurrency(point.netFlow);
     metricsHtml =
       '<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;">' +
-      '<span style="color:#94a3b8;">Closing Balance:</span>' +
+      '<span style="color:' +
+      palette.tooltipMuted +
+      ';">Closing Balance:</span>' +
       '<strong style="font-family:monospace;color:' +
       balColor +
       ';">' +
       formatCurrency(point.endingBalance) +
       '</strong></div>' +
       '<div style="display:flex;justify-content:space-between;gap:12px;font-size:11px;margin-bottom:8px;">' +
-      '<span style="color:#94a3b8;">Daily Net:</span>' +
+      '<span style="color:' +
+      palette.tooltipMuted +
+      ';">Daily Net:</span>' +
       '<strong style="font-family:monospace;color:' +
       netColor +
       ';">' +
       netText +
       '</strong></div>';
   } else if (mode === 'net_flow') {
-    const netColor = point.netFlow >= 0 ? '#34d399' : '#fb7185';
+    const netColor = point.netFlow >= 0 ? palette.tooltipPos : palette.tooltipNeg;
     const netText = (point.netFlow > 0 ? '+' : '') + formatCurrency(point.netFlow);
     metricsHtml =
       '<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;">' +
-      '<span style="color:#94a3b8;">Daily Net Flow:</span>' +
+      '<span style="color:' +
+      palette.tooltipMuted +
+      ';">Daily Net Flow:</span>' +
       '<strong style="font-family:monospace;color:' +
       netColor +
       ';">' +
       netText +
       '</strong></div>' +
       '<div style="display:flex;justify-content:space-between;gap:12px;font-size:11px;margin-bottom:8px;">' +
-      '<span style="color:#94a3b8;">Closing Balance:</span>' +
-      '<span style="font-family:monospace;color:#e2e8f0;">' +
+      '<span style="color:' +
+      palette.tooltipMuted +
+      ';">Closing Balance:</span>' +
+      '<span style="font-family:monospace;color:' +
+      palette.tooltipValue +
+      ';">' +
       formatCurrency(point.endingBalance) +
       '</span></div>';
   } else {
     metricsHtml =
       '<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;">' +
-      '<span style="color:#6ee7b7;">Cash Inflows:</span>' +
-      '<strong style="font-family:monospace;color:#34d399;">+' +
+      '<span style="color:' +
+      palette.tooltipInflowLabel +
+      ';">Cash Inflows:</span>' +
+      '<strong style="font-family:monospace;color:' +
+      palette.tooltipPos +
+      ';">+' +
       formatCurrency(point.inflow) +
       '</strong></div>' +
       '<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;">' +
-      '<span style="color:#fda4af;">Cash Outflows:</span>' +
-      '<strong style="font-family:monospace;color:#fb7185;">-' +
+      '<span style="color:' +
+      palette.tooltipOutflowLabel +
+      ';">Cash Outflows:</span>' +
+      '<strong style="font-family:monospace;color:' +
+      palette.tooltipNeg +
+      ';">-' +
       formatCurrency(point.outflow) +
       '</strong></div>';
   }
 
   let eventsHtml =
-    '<div style="border-top:1px solid #1e293b;padding-top:6px;font-size:11px;color:#64748b;">No transactions on this day</div>';
+    '<div style="border-top:1px solid ' +
+    palette.tooltipDivider +
+    ';padding-top:6px;font-size:11px;color:' +
+    palette.tooltipMuted +
+    ';">No transactions on this day</div>';
   if (previewEvents.length > 0) {
     const rows = previewEvents
       .map((ev) => {
-        const info = getEventBadgeAndAmount(ev);
+        const info = getEventBadgeAndAmount(ev, palette);
         return (
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-top:4px;">' +
-          '<span style="color:#e2e8f0;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+          '<span style="color:' +
+          palette.tooltipValue +
+          ';max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
           escapeHtml(ev.title) +
           '</span>' +
           '<strong style="font-family:monospace;color:' +
@@ -188,23 +311,37 @@ function buildTooltipHtml(point: ChartPoint, mode: ChartMode): string {
         : 'Click day on chart to pin &amp; inspect';
 
     eventsHtml =
-      '<div style="border-top:1px solid #1e293b;padding-top:6px;">' +
-      '<div style="font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:#94a3b8;font-weight:600;margin-bottom:2px;">Transactions (' +
+      '<div style="border-top:1px solid ' +
+      palette.tooltipDivider +
+      ';padding-top:6px;">' +
+      '<div style="font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:' +
+      palette.tooltipMuted +
+      ';font-weight:600;margin-bottom:2px;">Transactions (' +
       events.length +
       ')</div>' +
       rows +
-      '<div style="border-top:1px solid rgba(30,41,59,0.8);margin-top:6px;padding-top:5px;font-size:11px;font-weight:600;color:#5eead4;">' +
+      '<div style="border-top:1px solid ' +
+      palette.tooltipDivider +
+      ';margin-top:6px;padding-top:5px;font-size:11px;font-weight:600;color:' +
+      palette.tooltipTeal +
+      ';">' +
       footerHint +
       '</div></div>';
   }
 
   return (
     '<div class="tk-cfp-chart-tooltip text-xs" style="min-width:240px;max-width:320px;">' +
-    '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:6px;margin-bottom:8px;">' +
-    '<strong style="color:#ffffff;">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid ' +
+    palette.tooltipDivider +
+    ';padding-bottom:6px;margin-bottom:8px;">' +
+    '<strong style="color:' +
+    palette.tooltipTitle +
+    ';">' +
     escapeHtml(point.displayDate) +
     '</strong>' +
-    '<span style="font-family:monospace;font-size:11px;color:#94a3b8;">' +
+    '<span style="font-family:monospace;font-size:11px;color:' +
+    palette.tooltipMuted +
+    ';">' +
     escapeHtml(point.date) +
     '</span></div>' +
     metricsHtml +
@@ -224,8 +361,24 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
 }) => {
   const [chartMode, setChartMode] = useState<ChartMode>('balance');
   const [pinnedDate, setPinnedDate] = useState<string | null>(selectedDate || null);
+  const [isDarkTheme, setIsDarkTheme] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? document.body.classList.contains('theme-dark') : true,
+  );
   const chartContainerRef = useRef<HTMLDivElement | null>(null);
   const onPointClickRef = useRef<(dateStr: string) => void>(() => {});
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const syncTheme = () => {
+      setIsDarkTheme(document.body.classList.contains('theme-dark'));
+    };
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
+  const palette = useMemo(() => getThemePalette(isDarkTheme), [isDarkTheme]);
 
   const includedAccounts = useMemo(() => {
     return accounts.filter((a) => a.includedInProjection);
@@ -307,7 +460,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
     const yAxisPlotLines: Highcharts.YAxisPlotLinesOptions[] = [
       {
         value: 0,
-        color: '#475569',
+        color: palette.zeroLine,
         dashStyle: chartMode === 'balance' ? 'Dash' : 'Solid',
         width: 1,
         zIndex: 3,
@@ -317,7 +470,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
     if (chartMode === 'balance' && safetyBuffer > 0) {
       yAxisPlotLines.push({
         value: safetyBuffer,
-        color: '#f59e0b',
+        color: palette.bufferLine,
         dashStyle: 'ShortDash',
         width: 1.5,
         zIndex: 4,
@@ -326,7 +479,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
           align: 'right',
           x: -6,
           y: -5,
-          style: { color: '#fbbf24', fontSize: '10px' },
+          style: { color: palette.bufferLabel, fontSize: '10px', fontWeight: '600' },
         },
       });
     }
@@ -335,7 +488,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
       ? [
           {
             value: isoToUtcMs(pinnedPoint.date),
-            color: '#2dd4bf',
+            color: palette.pinnedLine,
             width: 1.5,
             dashStyle: 'Dash',
             zIndex: 5,
@@ -349,13 +502,13 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
             {
               type: 'area',
               name: 'Closing Balance',
-              color: '#14b8a6',
+              color: palette.areaColor,
               lineWidth: 2.5,
               fillColor: {
                 linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
                 stops: [
-                  [0, 'rgba(20, 184, 166, 0.35)'],
-                  [1, 'rgba(20, 184, 166, 0.02)'],
+                  [0, palette.areaTopFill],
+                  [1, palette.areaBottomFill],
                 ],
               },
               marker: {
@@ -364,8 +517,8 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
                   hover: {
                     enabled: true,
                     radius: 5,
-                    fillColor: '#2dd4bf',
-                    lineColor: '#0f172a',
+                    fillColor: palette.areaHoverFill,
+                    lineColor: palette.areaHoverBorder,
                     lineWidth: 2,
                   },
                 },
@@ -382,8 +535,8 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
             {
               type: 'column',
               name: 'Daily Net Flow',
-              color: '#10b981',
-              negativeColor: '#f43f5e',
+              color: palette.positiveColor,
+              negativeColor: palette.negativeColor,
               borderWidth: 0,
               borderRadius: 3,
               data: chartData.map((d) => ({
@@ -397,7 +550,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
             {
               type: 'column',
               name: 'Cash Inflows',
-              color: '#10b981',
+              color: palette.positiveColor,
               borderWidth: 0,
               borderRadius: 3,
               data: chartData.map((d) => ({
@@ -409,7 +562,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
             {
               type: 'column',
               name: 'Cash Outflows',
-              color: '#f43f5e',
+              color: palette.negativeColor,
               borderWidth: 0,
               borderRadius: 3,
               data: chartData.map((d) => ({
@@ -433,29 +586,29 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
       credits: { enabled: false },
       legend: {
         enabled: chartMode === 'in_out',
-        itemStyle: { color: '#cbd5e1', fontSize: '11px' },
-        itemHoverStyle: { color: '#ffffff' },
+        itemStyle: { color: palette.legendText, fontSize: '11px' },
+        itemHoverStyle: { color: palette.legendHover },
       },
       xAxis: {
         type: 'datetime',
-        lineColor: '#334155',
-        tickColor: '#334155',
+        lineColor: palette.axisLine,
+        tickColor: palette.axisLine,
         dateTimeLabelFormats: {
           day: '%b %d',
           week: '%b %d',
           month: '%b %Y',
         },
-        labels: { style: { color: '#94a3b8', fontSize: '11px' } },
+        labels: { style: { color: palette.axisText, fontSize: '11px' } },
         plotLines: xAxisPlotLines,
       },
       yAxis: {
         title: { text: undefined },
         min: chartMode === 'balance' ? yMin : undefined,
         max: chartMode === 'balance' ? yMax : undefined,
-        gridLineColor: '#1e293b',
+        gridLineColor: palette.gridLine,
         gridLineDashStyle: 'Dash',
         labels: {
-          style: { color: '#94a3b8', fontSize: '11px' },
+          style: { color: palette.axisText, fontSize: '11px' },
           formatter: function () {
             const val = Number(this.value || 0);
             return '$' + (Math.abs(val) >= 1000 ? (val / 1000).toFixed(1) + 'k' : String(val));
@@ -480,7 +633,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
           if (!dateStr) return false;
           const pt = chartPointByDate.get(dateStr);
           if (!pt) return false;
-          return buildTooltipHtml(pt, chartMode);
+          return buildTooltipHtml(pt, chartMode, palette);
         },
       },
       plotOptions: {
@@ -509,7 +662,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
     return () => {
       chart.destroy();
     };
-  }, [chartData, chartPointByDate, chartMode, safetyBuffer, yMin, yMax, pinnedPoint]);
+  }, [chartData, chartPointByDate, chartMode, safetyBuffer, yMin, yMax, pinnedPoint, palette]);
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
@@ -719,7 +872,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({
                 </div>
               ) : (
                 pinnedPoint.events.map((ev, idx) => {
-                  const info = getEventBadgeAndAmount(ev);
+                  const info = getEventBadgeAndAmount(ev, palette);
                   return (
                     <div
                       key={(ev.id || 'pinned-ev') + '-' + idx}

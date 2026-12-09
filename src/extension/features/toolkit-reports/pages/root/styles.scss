@@ -21,6 +21,6 @@
 }
 
 .tk-reports-toolbar.tk-reports-toolbar--cfp {
-  background-color: #0f172a;
-  border-bottom: 1px solid #1e293b;
+  background-color: var(--headerBackground);
+  border-bottom: 1px solid var(--separatorStandard, rgba(148, 163, 184, 0.2));
 }
