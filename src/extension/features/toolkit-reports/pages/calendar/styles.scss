@@ -1,0 +1,131 @@
+.tk-calendar {
+  overflow-y: auto;
+  padding: 0.5rem;
+
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding-bottom: 0.5rem;
+  }
+
+  &__month-nav {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--labelPrimary);
+  }
+
+  &__summary {
+    display: flex;
+    gap: 1rem;
+    margin-left: auto;
+    color: var(--labelPrimary);
+  }
+
+  &__grid {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    border: solid var(--separatorStandard) 1px;
+    background-color: var(--backgroundPrimary);
+  }
+
+  &__weekday-row,
+  &__week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  &__week {
+    flex-grow: 1;
+  }
+
+  &__weekday {
+    padding: 0.25rem 0.5rem;
+    font-weight: 600;
+    color: var(--labelSecondary);
+    border-bottom: solid var(--separatorStandard) 1px;
+    border-left: solid var(--separatorStandard) 1px;
+
+    &:first-child {
+      border-left: none;
+    }
+  }
+
+  &__day {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-height: 5rem;
+    padding: 0.25rem 0.5rem;
+    text-align: left;
+    font: inherit;
+    color: var(--labelPrimary);
+    background: transparent;
+    border: none;
+    border-bottom: solid var(--separatorStandard) 1px;
+    border-left: solid var(--separatorStandard) 1px;
+
+    &:first-child {
+      border-left: none;
+    }
+
+    &--outside-month {
+      color: var(--labelSecondary);
+      background-color: var(--backgroundTableRowSelected);
+    }
+
+    &--today {
+      box-shadow: inset 0 0 0 2px var(--actionPrimary);
+    }
+
+    &--clickable {
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background-color: var(--backgroundTableRowSelected);
+      }
+    }
+  }
+
+  &__day-number {
+    font-weight: 600;
+  }
+
+  &__amounts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    font-size: 0.8rem;
+    line-height: 1.3;
+  }
+
+  &__inflow {
+    color: #16a336;
+  }
+
+  &__outflow {
+    color: #d33c2d;
+  }
+
+  &__net {
+    font-weight: 600;
+
+    &--positive {
+      color: #16a336;
+    }
+
+    &--negative {
+      color: #d33c2d;
+    }
+  }
+}
