@@ -45,6 +45,8 @@ interface RawYnabAccount extends Omit<YNABAccount, 'accountCalculation'> {
 interface RawYnabSubCategory {
   entityId?: string;
   masterCategoryId?: string;
+  accountId?: string | null;
+  internalName?: string | null;
   name?: string;
   isTombstone?: boolean;
   isHidden?: boolean;
@@ -291,7 +293,7 @@ async function getGoalMonthlyAllocationsLookup(
   const [cy, cm] = currentMonthKey.split('-').map(Number);
 
   for (const sc of rawSubCats) {
-    if (!sc?.entityId || !sc.goalType) continue;
+    if (!sc?.entityId || sc.isTombstone || sc.isHidden || sc.accountId || sc.internalName) continue;
     const targetIso = dateLikeToISO(sc.goalTargetDate ?? sc.__goalTargetDate ?? sc.goalTargetMonth);
     const targetMk = targetIso ? targetIso.slice(0, 7) : undefined;
     let monthsAhead = 18;
@@ -593,11 +595,52 @@ export async function readLiveYnabBudgetData(
   for (const sc of rawSubCats) {
     if (!sc.entityId || sc.isTombstone || sc.isHidden) continue;
     const mc = sc.masterCategoryId ? masterCatsMap.get(sc.masterCategoryId) : undefined;
-    if (mc?.isTombstone || mc?.isHiddenMasterCategory?.() || mc?.isInternalMasterCategory?.())
+    if (
+      mc?.isTombstone ||
+      mc?.isHiddenMasterCategory?.() ||
+      mc?.isInternalMasterCategory?.() ||
+      sc.accountId ||
+      sc.internalName ||
+      /^(Internal Master Category|Credit Card Payments)$/i.test(mc?.name || '')
+    ) {
       continue;
+    }
     const calc = subCatCalcs.get(sc.entityId);
     const goalType = (sc.goalType || calc?.goalType || null) as GoalType | null;
-    if (!goalType) continue;
+    const currentMonthKey = moment().format('YYYY-MM');
+
+    if (!goalType) {
+      const assignedMonths = { ...(monthlyAllocationsBySubCat.get(sc.entityId) || {}) };
+      if ((calc?.budgeted ?? 0) > 0 && !assignedMonths[currentMonthKey]) {
+        assignedMonths[currentMonthKey] = toDollars(calc?.budgeted);
+      }
+      if (Object.keys(assignedMonths).length === 0) continue;
+
+      const cadence = interpretYnabGoalCadence({
+        goal_type: null,
+        name: sc.name,
+      });
+
+      categoryGoals.push({
+        id: sc.entityId,
+        category_group_name: mc?.name || 'Categories',
+        name: sc.name || 'Category',
+        budgeted: toDollars(calc?.budgeted),
+        activity: toDollars(calc?.activity),
+        balance: toDollars(calc?.balance),
+        goal_type: null,
+        goal_target: 0,
+        isApportioned: false,
+        isRepeatingCycle: false,
+        monthlyAllocated: assignedMonths,
+        ynabCadenceLabel: cadence.label,
+        ynabCadenceType: cadence.type,
+        enabled: true,
+        includeAsCashFlow: true,
+        distributionMode: 'ynab_cadence',
+      });
+      continue;
+    }
 
     const rawTargetDateISO = dateLikeToISO(
       sc.goalTargetDate ?? sc.__goalTargetDate ?? sc.goalTargetMonth ?? calc?.goalTargetMonth,
@@ -635,8 +678,6 @@ export async function readLiveYnabBudgetData(
         : parsedTargetDay && parsedTargetDay > 1
         ? parsedTargetDay
         : undefined;
-
-    const currentMonthKey = moment().format('YYYY-MM');
     const targetMonthKey = goalTargetMonth ? goalTargetMonth.slice(0, 7) : undefined;
     const isApportioned = goalType === 'TBD' || isRepeatingCycle || Boolean(targetMonthKey);
 

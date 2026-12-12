@@ -156,6 +156,16 @@ export function interpretYnabGoalCadence(goal: Partial<YnabCategoryGoal>): {
 
   const { goal_type, goal_cadence, goal_cadence_frequency, goal_day, goal_target_month } = goal;
 
+  // 0. Targetless category included via Plan Assigned (budgeted) amounts
+  if (!goal_type) {
+    return {
+      type: 'monthly_end_of_month',
+      label: 'Assigned Budget',
+      shortLabel: 'Assigned',
+      cadenceDescription: 'Plan Assigned budget (adjusted for current-month activity)',
+    };
+  }
+
   // 1. Weekly target (goal_cadence === 2 or weekly NEED)
   if (goal_cadence === 2) {
     const dow = typeof goal_day === 'number' && goal_day >= 0 && goal_day <= 6 ? goal_day : 5; // default Friday
@@ -1459,7 +1469,19 @@ export function runCashFlowProjection(
             : isApportionedGoal && isCurrentMonth && goal.budgeted > 0
             ? goal.budgeted
             : goal.goal_target;
-        let netGoalAmount = baseMonthTarget;
+
+        // In the current month, spending already recorded (activity < 0) has already affected
+        // starting account balances, so only project the remaining unspent portion.
+        // For targetless Assigned categories, also cap by Available balance.
+        let effectiveMonthTarget = baseMonthTarget;
+        if (isCurrentMonth && effectiveMonthTarget > 0) {
+          const spentThisMonth = goal.activity < 0 ? Math.abs(goal.activity) : 0;
+          effectiveMonthTarget = Math.max(0, effectiveMonthTarget - spentThisMonth);
+          if (goal.goal_type === null) {
+            effectiveMonthTarget = Math.min(effectiveMonthTarget, Math.max(0, goal.balance));
+          }
+        }
+        let netGoalAmount = effectiveMonthTarget;
 
         const dist = goal.distributionMode || settings.defaultGoalDistribution;
         const previewCadence = dist === 'ynab_cadence' ? interpretYnabGoalCadence(goal) : null;
@@ -1493,7 +1515,7 @@ export function runCashFlowProjection(
             }
           }
 
-          netGoalAmount = Math.max(0, baseMonthTarget - scheduledDeduction);
+          netGoalAmount = Math.max(0, effectiveMonthTarget - scheduledDeduction);
         }
 
         if (netGoalAmount <= 0) continue;

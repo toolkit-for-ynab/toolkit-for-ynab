@@ -19,7 +19,7 @@ The Cash Flow Projection report models future liquid cash availability over a co
 
 ### 2.3 Budget Goals & Multi-Month Allocations
 
-- Reads active, non-hidden, non-tombstone subcategories with a `goalType` (`NEED`, `MF`, `TBD`).
+- Reads active, non-hidden, non-tombstone subcategories with a `goalType` (`NEED`, `MF`, `TBD`) as well as targetless spending categories that have current or future **Assigned** (`budgeted > 0`) amounts (excluding internal/Credit Card Payment categories and unfunded rollover-only buckets).
 - **Target Date Resolution**: Reads `sc.goalTargetDate` (`__goalTargetDate._internalUTCMoment`) and `sc.goalCreatedOn` (`__goalCreatedOn._internalUTCMoment`).
 - **Repeating Cycle vs. Hard Target Date**:
   - `isRepeatingCycle = true` when `goalCadence === 13` (yearly/custom repeating) or `(goalCadence === 1 && goalCadenceFrequency > 1)`. These roll continuously across cycles and are not terminated by an initial historical cycle date.
@@ -40,6 +40,10 @@ For apportioned goals with a `goal_total_target` and `goal_target_month`:
 3. Let `remainingUnallocatedMonths` be the count of months up to `goal_target_month` without an explicit future allocation override.
 4. Months with explicit allocations emit their `monthlyAllocated[YYYY-MM]` amount; unallocated months emit `To-Go / remainingUnallocatedMonths`.
 5. No goal cash-flow events are emitted after `goalTargetMonthPrefix` / `goalHorizonEndStr` for non-repeating target-date goals.
+
+### 3.1.1 Current-Month Activity & Available Balance
+
+In the current month (`isCurrentMonth`), already-recorded spending (`activity < 0`) has already reduced starting account balances (or accrued onto credit cards), so `effectiveMonthTarget = max(0, baseMonthTarget - abs(min(0, activity)))`. For targetless Assigned categories (`goal_type === null`), this is also capped at `max(0, balance)` so funds moved away are not projected, and future unallocated months (`budgeted = 0`) emit `$0`.
 
 ### 3.2 Double-Counting Prevention
 

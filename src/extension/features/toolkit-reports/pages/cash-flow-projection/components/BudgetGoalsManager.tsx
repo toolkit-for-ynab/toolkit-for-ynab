@@ -42,7 +42,10 @@ export const BudgetGoalsManager: React.FC<BudgetGoalsManagerProps> = ({
   onSetAllGoalsToYnabCadence,
 }) => {
   const activeGoals = goals.filter((g) => g.enabled && g.includeAsCashFlow);
-  const totalMonthlyTargetOutflow = activeGoals.reduce((sum, g) => sum + g.goal_target, 0);
+  const totalMonthlyTargetOutflow = activeGoals.reduce(
+    (sum, g) => sum + (g.goal_type === null ? g.budgeted : g.goal_target),
+    0,
+  );
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
@@ -160,9 +163,12 @@ export const BudgetGoalsManager: React.FC<BudgetGoalsManagerProps> = ({
       {/* Goal Items List */}
       <div className="divide-y divide-slate-800/80 max-h-[550px] overflow-y-auto">
         {goals.map((goal) => {
+          const isAssignedOnly = goal.goal_type === null;
           const typeInfo = (goal.goal_type && GOAL_TYPE_LABELS[goal.goal_type]) || {
-            label: 'Target',
-            color: 'bg-slate-800 text-slate-300 border-slate-700',
+            label: isAssignedOnly ? 'Assigned' : 'Target',
+            color: isAssignedOnly
+              ? 'bg-amber-950/60 text-amber-300 border-amber-800/60'
+              : 'bg-slate-800 text-slate-300 border-slate-700',
           };
 
           const cadenceInfo = interpretYnabGoalCadence(goal);
@@ -212,12 +218,14 @@ export const BudgetGoalsManager: React.FC<BudgetGoalsManagerProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 mt-1">
-                    <span>
-                      {goal.isApportioned ? 'Apportioned:' : 'Target:'}{' '}
-                      <strong className="text-slate-200">
-                        {formatCurrency(goal.goal_target)}/mo
-                      </strong>
-                    </span>
+                    {!isAssignedOnly && (
+                      <span>
+                        {goal.isApportioned ? 'Apportioned:' : 'Target:'}{' '}
+                        <strong className="text-slate-200">
+                          {formatCurrency(goal.goal_target)}/mo
+                        </strong>
+                      </span>
+                    )}
                     {goal.isApportioned && typeof goal.goal_total_target === 'number' && (
                       <span>
                         Total Goal:{' '}
@@ -296,12 +304,21 @@ export const BudgetGoalsManager: React.FC<BudgetGoalsManagerProps> = ({
 
                 {/* Edit Target Amount Quick Input */}
                 <div className="w-24 text-right">
-                  <input
-                    type="number"
-                    value={goal.goal_target}
-                    onChange={(e) => onUpdateGoalTarget(goal.id, parseFloat(e.target.value) || 0)}
-                    className="w-full text-right px-2 py-1 bg-slate-950 border border-slate-700 rounded-lg text-white text-xs focus:outline-none focus:border-teal-500"
-                  />
+                  {isAssignedOnly ? (
+                    <span
+                      title="Projected from monthly Assigned amounts in YNAB"
+                      className="inline-block w-full text-right px-2 py-1 bg-slate-950/50 border border-slate-800 rounded-lg text-slate-300 text-xs"
+                    >
+                      {formatCurrency(goal.budgeted)}
+                    </span>
+                  ) : (
+                    <input
+                      type="number"
+                      value={goal.goal_target}
+                      onChange={(e) => onUpdateGoalTarget(goal.id, parseFloat(e.target.value) || 0)}
+                      className="w-full text-right px-2 py-1 bg-slate-950 border border-slate-700 rounded-lg text-white text-xs focus:outline-none focus:border-teal-500"
+                    />
+                  )}
                 </div>
               </div>
             </div>

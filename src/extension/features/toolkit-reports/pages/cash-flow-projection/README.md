@@ -14,6 +14,7 @@ Traditional YNAB budget screens show current category availability, while the Ca
   - Reads YNAB `goalTargetDate` (`TBD` and non-repeating `NEED` targets) and stops projecting once the target date is reached.
   - Reads current and future month budget allocations (`budgeted`) from YNAB's `monthlySubCategoryBudgetCalculationsCollection` and apportions the remaining `To-Go` amount evenly across remaining unallocated months.
   - Keeps repeating multi-month and yearly goals (`goalCadence === 13` or `goalCadenceFrequency > 1`) rolling across cycles.
+- **Plan Assigned & Current-Month Activity Awareness**: Automatically includes targetless categories with Plan Assigned (`budgeted > 0`) amounts and subtracts already-recorded current-month spending (`activity`) while respecting `Available` balances.
 - **Smart Double-Counting Prevention**: Automatically deducts scheduled transactions (including split transaction sub-categories and scheduled credit card charges) from matching category targets.
 - **Credit Card Float & Settlement Tracking**: Models scheduled credit card purchases as float accruals without prematurely reducing checking cash, while projecting credit card payment transfers against liquid checking balances.
 - **Account Scoping & What-If Modeling**: Allows toggling individual accounts, adjusting target distribution/override settings, and simulating temporary What-If inflows/outflows without modifying the YNAB budget.

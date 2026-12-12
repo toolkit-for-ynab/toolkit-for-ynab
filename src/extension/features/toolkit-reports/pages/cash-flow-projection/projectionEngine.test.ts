@@ -213,4 +213,90 @@ describe('Cash Flow Projection Engine', () => {
     expect(xferEvent?.amount).toBe(0);
     expect(summary.endingBalance).toBe(summary.startingBalance);
   });
+
+  it('projects targetless Assigned categories using remaining unspent balance without leaking into unallocated months', () => {
+    const clothingCategory: YnabCategoryGoal = {
+      id: 'cat-clothing',
+      category_group_name: 'Personal',
+      name: 'Clothing',
+      budgeted: 250,
+      activity: -100,
+      balance: 150,
+      goal_type: null,
+      goal_target: 0,
+      monthlyAllocated: {
+        '2026-12': 250,
+        '2027-01': 200,
+      },
+      enabled: true,
+      includeAsCashFlow: true,
+      distributionMode: 'ynab_cadence',
+    };
+
+    const { daily } = runCashFlowProjection(baseAccounts, [], [clothingCategory], [], {
+      ...baseSettings,
+      horizonDays: 90,
+    });
+
+    const clothingEvents = daily.flatMap((d) =>
+      d.events.filter((e) => e.type === 'goal' && e.categoryName === 'Clothing'),
+    );
+
+    expect(clothingEvents).toHaveLength(2);
+    expect(clothingEvents[0].date.slice(0, 7)).toBe('2026-12');
+    expect(Math.abs(clothingEvents[0].amount)).toBe(150);
+    expect(clothingEvents[1].date.slice(0, 7)).toBe('2027-01');
+    expect(Math.abs(clothingEvents[1].amount)).toBe(200);
+  });
+
+  it('deducts current-month recorded activity and scheduled outflows from monthly targets', () => {
+    const groceriesGoal: YnabCategoryGoal = {
+      id: 'goal-groceries',
+      category_group_name: 'Everyday',
+      name: 'Groceries',
+      budgeted: 800,
+      activity: -350,
+      balance: 450,
+      goal_type: 'NEED',
+      goal_target: 800,
+      monthlyAllocated: {
+        '2026-12': 800,
+      },
+      enabled: true,
+      includeAsCashFlow: true,
+      distributionMode: 'ynab_cadence',
+    };
+
+    const scheduledGroceryOrder: YnabScheduledTransaction = {
+      id: 'tx-grocery',
+      date_first: '2026-12-20',
+      date_next: '2026-12-20',
+      frequency: 'never',
+      amount: -100,
+      payee_name: 'Grocery Delivery',
+      category_id: 'goal-groceries',
+      category_name: 'Groceries',
+      account_id: 'acc-chk',
+      account_name: 'Checking',
+      enabled: true,
+    };
+
+    const { daily } = runCashFlowProjection(
+      baseAccounts,
+      [scheduledGroceryOrder],
+      [groceriesGoal],
+      [],
+      { ...baseSettings, horizonDays: 60 },
+    );
+
+    const goalEvents = daily.flatMap((d) =>
+      d.events.filter((e) => e.type === 'goal' && e.categoryName === 'Groceries'),
+    );
+
+    expect(goalEvents).toHaveLength(2);
+    expect(goalEvents[0].date.slice(0, 7)).toBe('2026-12');
+    expect(Math.abs(goalEvents[0].amount)).toBe(350);
+    expect(goalEvents[1].date.slice(0, 7)).toBe('2027-01');
+    expect(Math.abs(goalEvents[1].amount)).toBe(800);
+  });
 });
