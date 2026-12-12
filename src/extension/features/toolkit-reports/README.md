@@ -30,6 +30,7 @@ The following report tabs are supported with their corresponding URL paths:
 | Balance Over Time    | `balance-over-time`    |
 | Outflow Over Time    | `outflow-over-time`    |
 | Forecast             | `forecast`             |
+| Calendar             | `calendar`             |
 
 ## Examples
 

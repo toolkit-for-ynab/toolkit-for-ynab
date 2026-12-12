@@ -336,6 +336,7 @@ describe('URL Navigation Utilities', () => {
       expect(isValidReportTab('net-worth')).toBe(true);
       expect(isValidReportTab('forecast')).toBe(true);
       expect(isValidReportTab('income-vs-expense')).toBe(true);
+      expect(isValidReportTab('calendar')).toBe(true);
     });
 
     it('should return false for invalid report tabs', () => {
@@ -361,6 +362,7 @@ describe('URL Navigation Utilities', () => {
       expect(urlToReportKey('balance-over-time')).toBe(ReportKeys.BalanceOverTime);
       expect(urlToReportKey('outflow-over-time')).toBe(ReportKeys.OutflowOverTime);
       expect(urlToReportKey('forecast')).toBe(ReportKeys.Forecast);
+      expect(urlToReportKey('calendar')).toBe(ReportKeys.Calendar);
     });
 
     it('should return null for unknown URL paths', () => {
