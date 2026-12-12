@@ -19,3 +19,8 @@
   justify-content: center;
   overflow: hidden;
 }
+
+.tk-reports-toolbar.tk-reports-toolbar--cfp {
+  background-color: var(--headerBackground);
+  border-bottom: 1px solid var(--separatorStandard, rgba(148, 163, 184, 0.2));
+}
