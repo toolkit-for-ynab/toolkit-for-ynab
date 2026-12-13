@@ -22,7 +22,8 @@ export function ReportFiltersComponent({
   selectedReport,
   setFilters,
 }: ReportFiltersProps) {
-  const { disableCategoryFilter, includeTrackingAccounts } = selectedReport.filterSettings;
+  const { disableCategoryFilter, disableDateFilter, includeTrackingAccounts } =
+    selectedReport.filterSettings;
   const ExtraComponent = selectedReport.filtersExtraComponent;
   const { accountFilterIds, categoryFilterIds, dateFilter } = filters;
 
@@ -33,6 +34,16 @@ export function ReportFiltersComponent({
     'tk-button--text',
     {
       'tk-button--disabled': disableCategoryFilter,
+    },
+  );
+
+  const dateButtonClasses = classnames(
+    'tk-button',
+    'tk-button--hollow',
+    'tk-button--medium',
+    'tk-button--text',
+    {
+      'tk-button--disabled': disableDateFilter,
     },
   );
 
@@ -90,11 +101,9 @@ export function ReportFiltersComponent({
         </div>
         <div className="tk-mg-r-05">
           <Popover
+            disabled={disableDateFilter}
             renderTrigger={({ toggle }) => (
-              <button
-                onClick={toggle}
-                className="tk-button tk-button--hollow tk-button--medium tk-button--text"
-              >
+              <button onClick={toggle} className={dateButtonClasses}>
                 {`${localizedMonthAndYear(dateFilter.fromDate)} - ${localizedMonthAndYear(
                   dateFilter.toDate,
                 )}`}
