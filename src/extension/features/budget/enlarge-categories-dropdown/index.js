@@ -1,8 +1,8 @@
 import { Feature } from 'toolkit/extension/features/feature';
 import { isCurrentRouteBudgetPage } from 'toolkit/extension/utils/ynab';
 
-const DEFAULT_ADDITIONAL_HEIGHT = 100; // 4 pixels of padding
-const BOTTOM_OF_PAGE_PADDING = 4;
+const MAX_ADDITIONAL_HEIGHT = 100;
+const VIEWPORT_MARGIN = 4;
 
 export class EnlargeCategoriesDropdown extends Feature {
   shouldInvoke() {
@@ -10,36 +10,26 @@ export class EnlargeCategoriesDropdown extends Feature {
   }
 
   invoke() {
-    let modal = $('.categories-dropdown-container .dropdown-modal');
-    if (modal.length) {
-      let totalAdditionalHeight = DEFAULT_ADDITIONAL_HEIGHT + BOTTOM_OF_PAGE_PADDING;
-      let currentTop = parseInt(modal.css('top'));
-      let spaceAvailableAboveModal =
-        $(window).height() - (modal.offset().top - modal.outerHeight());
-      let spaceAvailableBelowModal =
-        $(window).height() - (modal.offset().top + modal.outerHeight());
+    const modal = document.querySelector('.categories-dropdown-container .dropdown-modal');
+    if (!modal) {
+      return;
+    }
 
-      // modal is shown above autocomplete
-      if (currentTop < 0) {
-        if (spaceAvailableAboveModal < totalAdditionalHeight) {
-          // pad the bottom of the screen with 4 pixels here.
-          modal.css({
-            height: '+=' + (spaceAvailableAboveModal - BOTTOM_OF_PAGE_PADDING),
-            top: '-=' + (spaceAvailableAboveModal - BOTTOM_OF_PAGE_PADDING),
-          });
-        } else if (spaceAvailableAboveModal >= totalAdditionalHeight) {
-          modal.css({
-            height: '+=' + DEFAULT_ADDITIONAL_HEIGHT,
-            top: '-=' + DEFAULT_ADDITIONAL_HEIGHT,
-          });
-        }
-      } else if (spaceAvailableBelowModal < totalAdditionalHeight) {
-        modal.css({
-          height: '+=' + (spaceAvailableBelowModal - BOTTOM_OF_PAGE_PADDING),
-        });
-      } else if (spaceAvailableBelowModal >= totalAdditionalHeight) {
-        modal.css({ height: '+=' + DEFAULT_ADDITIONAL_HEIGHT });
-      }
+    const { top, bottom } = modal.getBoundingClientRect();
+    const style = getComputedStyle(modal);
+    const currentTop = parseFloat(style.top);
+    const opensAbove = currentTop < 0;
+    const space = opensAbove ? top : document.documentElement.clientHeight - bottom;
+    const extraHeight = Math.min(MAX_ADDITIONAL_HEIGHT, space - VIEWPORT_MARGIN);
+
+    // YNAB can still be deciding whether to open above the input. Never shrink it to fit below.
+    if (extraHeight <= 0) {
+      return;
+    }
+
+    modal.style.height = `${parseFloat(style.height) + extraHeight}px`;
+    if (opensAbove) {
+      modal.style.top = `${currentTop - extraHeight}px`;
     }
   }
 
