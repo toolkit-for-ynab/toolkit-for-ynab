@@ -260,6 +260,8 @@ export const SCHEDULED_PROJECTION_MONTHS = 12;
 
 // Maps YNAB scheduled transaction frequencies to the interval between occurrences.
 // A `null` value means the transaction does not repeat (a single future occurrence).
+// Keys are camelCase; look them up through `getFrequencyInterval`, because YNAB sends
+// the values capitalised (see `TransactionFrequency` in the YNAB constants types).
 const FREQUENCY_INTERVALS: Record<
   string,
   { unit: moment.unitOfTime.DurationConstructor; amount: number } | null
@@ -280,6 +282,18 @@ const FREQUENCY_INTERVALS: Record<
 };
 
 /**
+ * Find the repeat interval for a frequency. YNAB sends capitalised values such as
+ * 'Monthly' or 'EveryOtherWeek' (checked against the live app), while the table above is
+ * keyed in camelCase, so the first letter is lowercased before the lookup. Unknown or
+ * missing frequencies are treated as non-repeating.
+ */
+export const getFrequencyInterval = (frequency: string | null | undefined) => {
+  if (!frequency) return null;
+  const key = frequency.charAt(0).toLowerCase() + frequency.slice(1);
+  return FREQUENCY_INTERVALS[key] ?? null;
+};
+
+/**
  * Expand a single scheduled transaction into every occurrence (UTC time) that falls within
  * `(afterDateUTC, endDate]`, based on its frequency. Non-repeating schedules yield a single
  * occurrence at their date.
@@ -292,10 +306,7 @@ export const expandScheduledTransactionDates = (
   const dates: number[] = [];
   if (!scheduledTransaction.date) return dates;
 
-  const interval =
-    scheduledTransaction.frequency != null
-      ? FREQUENCY_INTERVALS[scheduledTransaction.frequency]
-      : null;
+  const interval = getFrequencyInterval(scheduledTransaction.frequency);
   let occurrence = moment(scheduledTransaction.date.getUTCTime()).utc().startOf('day');
 
   while (occurrence.isSameOrBefore(endDate)) {
