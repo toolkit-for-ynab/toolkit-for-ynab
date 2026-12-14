@@ -50,16 +50,16 @@ export function aggregateMonthlyFlows(transactions: YNABTransaction[]): MonthlyF
   return toMonthlyFlows(totalsByMonth);
 }
 
-/** Reindexes onto `allMonthKeys`, carrying the previous month into months with no transactions. */
+/** Reindexes onto `allMonthKeys`; an untouched month has no flow, unlike a carried balance. */
 export function fillMissingMonths(flows: MonthlyFlows, allMonthKeys: string[]): MonthlyFlows {
   const totalsByMonth = new Map<string, MonthTotals>();
-  let carried: MonthTotals = NO_FLOW;
 
   for (const monthKey of allMonthKeys) {
     const index = flows.monthKeys.indexOf(monthKey);
-    carried =
-      index === -1 ? carried : { inflows: flows.inflows[index], outflows: flows.outflows[index] };
-    totalsByMonth.set(monthKey, carried);
+    totalsByMonth.set(
+      monthKey,
+      index === -1 ? NO_FLOW : { inflows: flows.inflows[index], outflows: flows.outflows[index] },
+    );
   }
 
   return toMonthlyFlows(totalsByMonth);

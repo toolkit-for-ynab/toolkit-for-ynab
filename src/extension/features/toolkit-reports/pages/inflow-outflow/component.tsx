@@ -73,7 +73,7 @@ export class InflowOutflowComponent extends React.Component<
             />
           )}
         </div>
-        <div className="tk-highcharts-report-container" id="tk-net-worth-chart" />
+        <div className="tk-highcharts-report-container" id="tk-inflow-outflow-chart" />
       </div>
     );
   }
@@ -98,11 +98,14 @@ export class InflowOutflowComponent extends React.Component<
       },
     };
 
+    // Highcharts leaks the previous instance and its container listeners unless destroyed.
+    this.state.chart?.destroy();
+
     const chart = new Highcharts.Chart({
       credits: { enabled: false },
       chart: {
         backgroundColor: 'transparent',
-        renderTo: 'tk-net-worth-chart',
+        renderTo: 'tk-inflow-outflow-chart',
       },
       legend: { enabled: false },
       title: { text: '' },
@@ -219,14 +222,16 @@ export class InflowOutflowComponent extends React.Component<
     const filteredDiffs = calculateNets(filteredFlows);
     const filteredSavings = calculateSavingsRates(filteredFlows);
 
+    const lastMonthInRange = filteredLabels.length - 1;
+
     this.setState(
       {
         hoveredData: {
-          label: labels[inflows.length - 1] || '',
-          inflows: filteredInflows[inflows.length - 1] || 0,
-          outflows: filteredOutflows[outflows.length - 1] || 0,
-          diffs: filteredDiffs[outflows.length - 1] || 0,
-          savings: filteredSavings[outflows.length - 1] || 0,
+          label: filteredLabels[lastMonthInRange] || '',
+          inflows: filteredInflows[lastMonthInRange] || 0,
+          outflows: filteredOutflows[lastMonthInRange] || 0,
+          diffs: filteredDiffs[lastMonthInRange] || 0,
+          savings: filteredSavings[lastMonthInRange] || 0,
         },
         reportData: {
           labels: filteredLabels,

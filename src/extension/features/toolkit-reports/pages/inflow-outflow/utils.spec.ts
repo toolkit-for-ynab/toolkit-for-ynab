@@ -106,25 +106,25 @@ describe('fillMissingMonths', () => {
     expect(filled.monthKeys).toEqual([monthKey(2026, 1), monthKey(2026, 2), monthKey(2026, 3)]);
   });
 
-  it('carries the previous month into a month with no transactions', () => {
+  it('reports no flow for a month with no transactions', () => {
     const filled = fillMissingMonths(flows, [
       monthKey(2026, 1),
       monthKey(2026, 2),
       monthKey(2026, 3),
     ]);
 
-    expect(filled.inflows).toEqual([100, 100, 300]);
-    expect(filled.outflows).toEqual([-50, -50, -150]);
+    expect(filled.inflows).toEqual([100, 0, 300]);
+    expect(filled.outflows).toEqual([-50, 0, -150]);
   });
 
-  it('carries the last month forward across trailing gaps', () => {
+  it('reports no flow across trailing months with no transactions', () => {
     const filled = fillMissingMonths(flows, [
       monthKey(2026, 3),
       monthKey(2026, 4),
       monthKey(2026, 5),
     ]);
 
-    expect(filled.inflows).toEqual([300, 300, 300]);
+    expect(filled.inflows).toEqual([300, 0, 0]);
   });
 
   it('uses zero until the first month that has transactions', () => {
