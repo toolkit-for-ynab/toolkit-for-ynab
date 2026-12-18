@@ -274,6 +274,9 @@ Change the default action of pressing "Enter" to save a transaction rather than 
 ## Show Available Category Balance on Hover
 Add a tooltip showing the total available balance for a transaction's category after breifly hovering the transaction category.
 
+## Show Matched Transactions
+Adds a link icon to matched transactions, with the imported payee and date on hover.
+
 ## Show Reconcile Confetti
 Add a fun confetti animation when marking an account as reconciled to mark your tremendous achievement.
 
