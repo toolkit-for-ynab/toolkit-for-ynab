@@ -1,0 +1,94 @@
+/* Rows stay where Ember put them; flex `order` changes only how they're displayed. */
+.budget-table-draggable.tk-sort-plan-active {
+  display: flex;
+  flex-direction: column;
+}
+
+.budget-table-draggable.tk-sort-plan-active > .budget-table-row {
+  flex-shrink: 0;
+}
+
+.tk-sort-plan-hidden {
+  display: none !important;
+}
+
+/* Sized to match the Toolkit category filter input (28px tall, 0.35rem radius). */
+.tk-sort-plan {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0 0.75rem 0 0.5rem;
+  font-size: 0.875rem;
+  color: var(--labelPrimary);
+}
+
+.tk-sort-plan__select,
+.tk-sort-plan__button {
+  box-sizing: border-box;
+  height: 1.75rem;
+  margin: 0;
+  border: 1px solid var(--actionPrimary);
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--labelPrimary);
+  padding: 0 0.625rem;
+  font-size: 0.875rem;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tk-sort-plan__select {
+  padding-right: 0.375rem;
+}
+
+.tk-sort-plan__button {
+  display: inline-flex;
+  align-items: center;
+}
+
+.tk-sort-plan__segmented {
+  display: inline-flex;
+}
+
+.tk-sort-plan__segmented .tk-sort-plan__button:first-child {
+  border-radius: 0.35rem 0 0 0.35rem;
+}
+
+.tk-sort-plan__segmented .tk-sort-plan__button:last-child {
+  border-radius: 0 0.35rem 0.35rem 0;
+  border-left: none;
+}
+
+.tk-sort-plan__button.is-active {
+  background: var(--actionPrimary);
+  color: var(--labelPrimaryInverse, #fff);
+}
+
+.tk-sort-plan__checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: 0.25rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tk-sort-plan__checkbox input {
+  margin: 0;
+}
+
+.budget-table-row .tk-sort-plan-group-suffix {
+  margin-left: 0.4rem;
+  color: var(--labelSecondary);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.budget-table-row .tk-sort-plan-group-suffix::before {
+  content: '· ';
+}
