@@ -8,6 +8,7 @@
     "build:webpack": "webpack",
     "build:beta": "yarn build:check && yarn webpack:beta && yarn manifest:beta && yarn compress",
     "build:development": "yarn build:check && yarn webpack:development && yarn manifest:development",
+    "build:development:firefox": "yarn build:development && yarn manifest:firefox",
     "build:production": "yarn build:check && yarn webpack:production && yarn compress:chrome && yarn manifest:firefox && yarn compress:firefox",
     "build:ios": "yarn build:check && yarn webpack:production && yarn manifest:ios",
     "build:ci": "yarn gen && yarn sentry:create && yarn build:production && yarn sentry:upload",
