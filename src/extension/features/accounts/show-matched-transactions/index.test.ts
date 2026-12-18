@@ -45,11 +45,14 @@ describe('ShowMatchedTransactions', () => {
     return row;
   }
 
+  // Shaped like YNAB's DateWithoutTime, which is an object rather than a string.
+  const dateWithoutTime = (iso: string) => ({ format: () => iso });
+
   function addTransaction(id: string, overrides = {}) {
     transactions[id] = {
       entityId: id,
       accepted: true,
-      importedDate: '2026-01-15',
+      importedDate: dateWithoutTime('2026-01-15'),
       importedPayee: 'Example Payroll',
       matchedTransactionId: `import-${id}`,
       originalImportedPayee: 'AUTOMATIC DEPOSIT, EXAMPLE PAYROLL PPD',
@@ -63,6 +66,10 @@ describe('ShowMatchedTransactions', () => {
   const hover = (icon: HTMLElement | null) => icon?.dispatchEvent(new Event('mouseenter'));
   const unhover = (icon: HTMLElement | null) => icon?.dispatchEvent(new Event('mouseleave'));
   const tooltipLines = () => [...(getTooltip()?.children ?? [])].map((line) => line.textContent);
+  const describedBy = (icon: HTMLElement | null) => {
+    const id = icon?.getAttribute('aria-describedby');
+    return id ? document.getElementById(id) : null;
+  };
 
   it('puts the icon in the notification cell, leaving the payee alone', () => {
     addTransaction('matched');
@@ -152,21 +159,40 @@ describe('ShowMatchedTransactions', () => {
     const row = addRow('matched');
     feature.invoke();
     const icon = getIcon(row);
+    expect(icon?.hasAttribute('aria-describedby')).toBe(false);
 
     icon?.dispatchEvent(new Event('focus'));
 
     expect(icon?.getAttribute('tabindex')).toBe('0');
-    expect(icon?.getAttribute('aria-describedby')).toBe(getTooltip()?.id);
+    expect(describedBy(icon)).not.toBeNull();
+    expect(describedBy(icon)).toBe(getTooltip());
     expect(isShown()).toBe(true);
 
     icon?.dispatchEvent(new Event('blur'));
 
     expect(isShown()).toBe(false);
+    expect(icon?.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('only links the icon whose details the tooltip is showing', () => {
+    addTransaction('first');
+    addTransaction('second', { importedPayee: 'Second Payee' });
+    const first = addRow('first');
+    const second = addRow('second');
+    feature.invoke();
+
+    getIcon(first)?.dispatchEvent(new Event('focus'));
+    hover(getIcon(second));
+
+    expect(getIcon(first)?.hasAttribute('aria-describedby')).toBe(false);
+    expect(describedBy(getIcon(second))?.textContent).toContain('Imported as Second Payee');
   });
 
   it('formats the imported date the way YNAB does', () => {
     (window as any).ynab = {
-      YNABSharedLib: { dateFormatter: { formatDate: (date: string) => `formatted ${date}` } },
+      YNABSharedLib: {
+        dateFormatter: { formatDate: (date: { format(): string }) => `formatted ${date.format()}` },
+      },
     };
     addTransaction('matched');
     const row = addRow('matched');
@@ -194,6 +220,22 @@ describe('ShowMatchedTransactions', () => {
     hover(getIcon(row));
 
     expect(tooltipLines()[2]).toBe('Imported on 2026-01-15');
+  });
+
+  it('leaves the date out if it cannot be formatted at all', () => {
+    addTransaction('matched', {
+      importedDate: {
+        format: () => {
+          throw new Error('unexpected');
+        },
+      },
+    });
+    const row = addRow('matched');
+    feature.invoke();
+
+    hover(getIcon(row));
+
+    expect(tooltipLines()).toEqual(['Matched transaction', 'Imported as Example Payroll']);
   });
 
   it('shows payee text as text, not HTML', () => {

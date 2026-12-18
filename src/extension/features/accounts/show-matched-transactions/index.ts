@@ -107,7 +107,6 @@ export class ShowMatchedTransactions extends Feature {
     icon.tabIndex = 0;
     icon.setAttribute('role', 'img');
     icon.setAttribute('aria-label', label.split('\n')[0]);
-    icon.setAttribute('aria-describedby', TOOLTIP_ID);
     icon.innerHTML = LINK_ICON;
 
     const show = () => this.showTooltip(icon);
@@ -148,12 +147,16 @@ export class ShowMatchedTransactions extends Feature {
       }),
     );
     this.tooltip.classList.add('tooltip-visible');
+    // The tooltip is shared, so only the icon it is showing points at it.
+    this.tooltipOwner?.removeAttribute('aria-describedby');
+    icon.setAttribute('aria-describedby', TOOLTIP_ID);
     this.tooltipOwner = icon;
     this.positionTooltip(icon, this.tooltip);
   }
 
   private hideTooltip() {
     this.tooltip?.classList.remove('tooltip-visible');
+    this.tooltipOwner?.removeAttribute('aria-describedby');
     this.tooltipOwner = null;
   }
 
@@ -189,15 +192,20 @@ function formatDate(date: NonNullable<YNABTransaction['importedDate']>) {
     // Fall back to the plain date.
   }
 
-  return String(date);
+  try {
+    return date.format() || null;
+  } catch (_error) {
+    return null;
+  }
 }
 
 // importedPayee is the name YNAB shows as "Imported as ...", not the bank's raw text.
 function getLabel({ importedPayee, importedDate }: YNABTransaction) {
+  const date = importedDate && formatDate(importedDate);
   return [
     'Matched transaction',
     importedPayee && `Imported as ${importedPayee}`,
-    importedDate && `Imported on ${formatDate(importedDate)}`,
+    date && `Imported on ${date}`,
   ]
     .filter(Boolean)
     .join('\n');
