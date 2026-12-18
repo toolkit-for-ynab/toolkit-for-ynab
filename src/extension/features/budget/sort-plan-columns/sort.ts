@@ -1,4 +1,4 @@
-export type SortColumn = 'none' | 'budgeted' | 'activity' | 'available';
+export type SortColumn = 'none' | 'name' | 'budgeted' | 'activity' | 'available';
 export type SortDirection = 'asc' | 'desc';
 export type SortMode = 'within' | 'flatten';
 
@@ -6,7 +6,7 @@ export interface SortConfig {
   column: SortColumn;
   direction: SortDirection;
   mode: SortMode;
-  /** Only applies in 'within' mode: also reorder the category groups by their totals. */
+  /** Only applies in 'within' mode: also reorder the category groups by their totals (or names). */
   sortGroups: boolean;
 }
 
@@ -21,9 +21,11 @@ export type RowKind = 'master' | 'sub' | 'other';
 
 export interface RowInfo {
   kind: RowKind;
-  /** Value of the sort column for this row (milliunits), or null if unknown. */
-  value: number | null;
+  /** Value of the sort column for this row (milliunits, or the name), or null if unknown. */
+  value: SortValue;
 }
+
+export type SortValue = number | string | null;
 
 export interface RowLayout {
   /** CSS flex `order` for each input row, same indexing as the input. */
@@ -34,7 +36,14 @@ export interface RowLayout {
 
 interface Entry {
   index: number;
-  value: number | null;
+  value: SortValue;
+}
+
+function compareValues(a: number | string, b: number | string): number {
+  if (typeof a === 'string' || typeof b === 'string') {
+    return String(a).localeCompare(String(b), undefined, { sensitivity: 'base' });
+  }
+  return a - b;
 }
 
 interface Group {
@@ -48,15 +57,17 @@ function compareEntries(a: Entry, b: Entry, direction: SortDirection): number {
   if (a.value === null) return 1;
   if (b.value === null) return -1;
 
-  const diff = direction === 'asc' ? a.value - b.value : b.value - a.value;
+  const diff =
+    direction === 'asc' ? compareValues(a.value, b.value) : compareValues(b.value, a.value);
   // Keep the original order for ties so the sort is stable.
   return diff !== 0 ? diff : a.index - b.index;
 }
 
-function groupTotal(group: Group): number | null {
+function groupTotal(group: Group): SortValue {
   if (group.master && group.master.value !== null) return group.master.value;
 
-  const known = group.subs.filter((sub) => sub.value !== null);
+  // Names can't be summed, so a group with no name of its own has no sort value.
+  const known = group.subs.filter((sub) => typeof sub.value === 'number');
   if (known.length === 0) return null;
   return known.reduce((sum, sub) => sum + (sub.value as number), 0);
 }

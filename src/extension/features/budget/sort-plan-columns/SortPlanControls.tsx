@@ -3,6 +3,7 @@ import { SortColumn, SortConfig } from './sort';
 
 const COLUMNS: { value: SortColumn; label: string }[] = [
   { value: 'none', label: 'Default order' },
+  { value: 'name', label: 'Name' },
   { value: 'budgeted', label: 'Assigned' },
   { value: 'activity', label: 'Activity' },
   { value: 'available', label: 'Available' },
@@ -74,7 +75,7 @@ export function SortPlanControls({ initialConfig, onChange }: Props) {
           {config.mode === 'within' && (
             <label
               className="tk-sort-plan__checkbox"
-              title="Also order the category groups by their totals"
+              title="Also order the category groups by their totals (or names)"
             >
               <input
                 type="checkbox"

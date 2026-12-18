@@ -81,6 +81,13 @@ export class SortPlanColumns extends Feature {
   getRowInfo(row: HTMLElement): RowInfo {
     const { column } = this.config;
 
+    if (column === 'name') {
+      const name = this.getRowName(row) || null;
+      if (row.classList.contains('is-master-category')) return { kind: 'master', value: name };
+      if (row.classList.contains('is-sub-category')) return { kind: 'sub', value: name };
+      return { kind: 'other', value: null };
+    }
+
     if (row.classList.contains('is-master-category')) {
       const item = getBudgetMonthDisplayMasterCategory(row) as Record<string, unknown> | null;
       const value = item?.[column];
@@ -127,7 +134,7 @@ export class SortPlanColumns extends Feature {
 
       rows.forEach((row, index) => {
         if (row.classList.contains('is-master-category')) {
-          groupName = this.getGroupName(row);
+          groupName = this.getRowName(row);
         } else if (row.classList.contains('is-sub-category')) {
           this.setGroupSuffix(row, showGroupSuffix ? groupName : null);
         }
@@ -143,8 +150,9 @@ export class SortPlanColumns extends Feature {
     });
   }
 
-  getGroupName(masterRow: HTMLElement): string {
-    const button = masterRow.querySelector('.budget-table-cell-name button');
+  /** The category or category group name shown in the row. */
+  getRowName(row: HTMLElement): string {
+    const button = row.querySelector('.budget-table-cell-name button');
     return (button?.getAttribute('title') || button?.textContent || '').trim();
   }
 
