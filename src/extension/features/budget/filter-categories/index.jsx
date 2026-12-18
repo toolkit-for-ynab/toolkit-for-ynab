@@ -36,6 +36,8 @@ function CategorySearchInput({ applySearch }) {
         type="text"
         className="tk-categories-filter-input ember-view ember-text-field"
         onChange={(event) => handleSetValue(event.target.value)}
+        // YNAB's page-level shortcuts otherwise swallow Cmd+A, Cmd+Delete and word jumps.
+        onKeyDown={(event) => event.stopPropagation()}
         value={value}
       />
       <button
@@ -182,7 +184,8 @@ export class FilterCategories extends Feature {
 
     const input = document.querySelector('#tk-categories-filter-input');
     if (input) {
-      this.applySearch(input.getAttribute('value'));
+      // React controls this input, so the `value` attribute stays at its initial empty string.
+      this.applySearch(input.value);
     }
   }, 200);
 }
