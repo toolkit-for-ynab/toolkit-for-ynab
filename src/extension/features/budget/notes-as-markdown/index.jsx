@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Feature } from 'toolkit/extension/features/feature';
 import { getBudgetService } from 'toolkit/extension/utils/ynab';
-import * as ReactDOM from 'react-dom/client';
+import { renderComponent } from 'toolkit/extension/utils/react';
 import ReactMarkdown from 'react-markdown';
 
 const MARKDOWN_NOTES_CONTAINER_ID = 'tk-note-container';
@@ -60,7 +60,7 @@ export class NotesAsMarkdown extends Feature {
     if (note) {
       ynabNoteContent.classList.add('tk-hidden');
       toolkitNoteContainer.classList.remove('tk-hidden');
-      ReactDOM.createRoot(toolkitNoteContainer).render(
+      renderComponent(
         <ReactMarkdown
           components={{
             link: ({ href, children }) => (
@@ -72,6 +72,8 @@ export class NotesAsMarkdown extends Feature {
         >
           {note}
         </ReactMarkdown>,
+        toolkitNoteContainer,
+        () => note,
       );
     } else {
       toolkitNoteContainer.classList.add('tk-hidden');

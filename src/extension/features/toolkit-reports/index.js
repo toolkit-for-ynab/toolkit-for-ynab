@@ -1,7 +1,9 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom/client';
 import { Feature } from 'toolkit/extension/features/feature';
+import { ToolkitErrorBoundary } from 'toolkit/core/common/errors/toolkit-error-boundary';
 import { Root } from './pages/root';
+import { ReportError } from './pages/root/components/report-error';
 import { l10n } from 'toolkit/extension/utils/toolkit';
 import {
   isToolkitReportsURL,
@@ -218,7 +220,17 @@ export class ToolkitReports extends Feature {
         if (!this.reactRoot) {
           this.reactRoot = ReactDOM.createRoot(container);
         }
-        this.reactRoot.render(React.createElement(Root));
+        this.reactRoot.render(
+          React.createElement(
+            ToolkitErrorBoundary,
+            {
+              featureName: 'ToolkitReports',
+              fallback: (error) =>
+                React.createElement(ReportError, { error, reportName: 'Toolkit Reports' }),
+            },
+            React.createElement(Root),
+          ),
+        );
       }
     }, 50);
   };
