@@ -3,6 +3,9 @@ jest.mock('toolkit/extension/utils/ynab');
 jest.mock('toolkit/extension/listeners/observeListener');
 jest.mock('toolkit/extension/listeners/routeChangeListener');
 import { YNABToolkit } from './ynab-toolkit';
+import { features } from 'toolkit/extension/features';
+import { Feature } from 'toolkit/extension/features/feature';
+import { ToolkitReports } from 'toolkit/extension/features/toolkit-reports';
 import { allToolkitSettings } from 'toolkit/core/settings';
 import { isYNABReady } from 'toolkit/extension/utils/ynab';
 import { readyYNAB, unreadyYNAB } from 'toolkit/test/setup';
@@ -26,8 +29,10 @@ const setup = (setupOptions = {}) => {
   let messageCallback: EventListener;
   const addEventListenerSpy = jest
     .spyOn(window, 'addEventListener')
-    .mockImplementation((_, callback: any) => {
-      messageCallback = callback;
+    .mockImplementation((type: string, callback: any) => {
+      if (type === 'message') {
+        messageCallback = callback;
+      }
     });
 
   const postMessageSpy = jest.spyOn(window, 'postMessage');
@@ -147,6 +152,62 @@ describe('YNABToolkit', () => {
         mockIsYNABReady.mockReturnValueOnce(true);
         setup({ sendBootstrap: true });
         expect($('head #tk-global-styles').length).toEqual(1);
+      });
+
+      describe('when a feature throws', () => {
+        let consoleSpy: jest.SpyInstance;
+        let methodSpy: jest.SpyInstance | undefined;
+
+        beforeEach(() => {
+          consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+          readyYNAB();
+          mockIsYNABReady.mockReturnValueOnce(true);
+        });
+
+        afterEach(() => {
+          methodSpy?.mockRestore();
+          consoleSpy.mockRestore();
+        });
+
+        it('should still start if it was thrown by the constructor', () => {
+          class BrokenFeature extends Feature {
+            constructor() {
+              super();
+              throw new Error('broken constructor');
+            }
+          }
+
+          features.unshift(BrokenFeature as any);
+          try {
+            setup({ sendBootstrap: true });
+          } finally {
+            features.shift();
+          }
+
+          expect(window.ynabToolKit.invokeFeature).toEqual(expect.any(Function));
+          expect(consoleSpy.mock.calls[0][0]).toContain('broken constructor');
+        });
+
+        it.each(['invoke', 'destroy'] as const)(
+          'should contain it if it was thrown by %s when a setting changes',
+          (method) => {
+            methodSpy = jest.spyOn(ToolkitReports.prototype, method).mockImplementation(() => {
+              throw new Error(`broken ${method}`);
+            });
+            const { callMessageListener } = setup({ sendBootstrap: true });
+
+            callMessageListener({
+              data: {
+                channel: TOOLKIT_MESSAGE_CHANNEL,
+                type: InboundMessageType.SettingChanged,
+                setting: { name: 'ToolkitReports', value: method === 'invoke' },
+              },
+            });
+
+            expect(methodSpy).toHaveBeenCalled();
+            expect(consoleSpy.mock.calls[0][0]).toContain(`broken ${method}`);
+          },
+        );
       });
     });
   });

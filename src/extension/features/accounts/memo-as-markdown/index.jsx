@@ -1,5 +1,5 @@
 import * as React from 'react';
-import * as ReactDOM from 'react-dom/client';
+import { renderComponent } from 'toolkit/extension/utils/react';
 import { Feature } from 'toolkit/extension/features/feature';
 import ReactMarkdown from 'react-markdown';
 import { getRegisterGridService, isCurrentRouteAccountsPage } from 'toolkit/extension/utils/ynab';
@@ -50,7 +50,7 @@ export class MemoAsMarkdown extends Feature {
         const span = document.createElement('span');
         span.className = 'tk-markdown-memo';
         span.onclick = handleClick;
-        ReactDOM.createRoot(span).render(
+        renderComponent(
           <ReactMarkdown
             components={{
               link: ({ href, children }) => (
@@ -62,6 +62,8 @@ export class MemoAsMarkdown extends Feature {
           >
             {note}
           </ReactMarkdown>,
+          span,
+          () => note,
         );
         const memoCell = transactionElement.querySelector('.ynab-grid-cell-memo');
         if (memoCell) {

@@ -1,4 +1,12 @@
+import * as React from 'react';
 import * as ReactDOM from 'react-dom/client';
+import { ToolkitErrorBoundary } from 'toolkit/core/common/errors/toolkit-error-boundary';
+
+export function renderComponent(renderable, container, fallback) {
+  ReactDOM.createRoot(container).render(
+    <ToolkitErrorBoundary fallback={fallback}>{renderable}</ToolkitErrorBoundary>,
+  );
+}
 
 export function componentAppend(renderable, element) {
   if (element != null && !(element instanceof HTMLElement)) {
@@ -7,7 +15,7 @@ export function componentAppend(renderable, element) {
   }
 
   const div = document.createElement('div');
-  ReactDOM.createRoot(div).render(renderable);
+  renderComponent(renderable, div);
   if (element) {
     element.append(div);
   }
@@ -20,7 +28,7 @@ export function componentPrepend(renderable, element) {
   }
 
   const div = document.createElement('div');
-  ReactDOM.createRoot(div).render(renderable);
+  renderComponent(renderable, div);
   if (element) {
     element.prepend(div);
   }
@@ -33,7 +41,7 @@ export function componentAfter(renderable, element) {
   }
 
   const div = document.createElement('div');
-  ReactDOM.createRoot(div).render(renderable);
+  renderComponent(renderable, div);
   if (element) {
     element.after(div);
   }
@@ -46,7 +54,7 @@ export function componentBefore(renderable, element) {
   }
 
   const div = document.createElement('div');
-  ReactDOM.createRoot(div).render(renderable);
+  renderComponent(renderable, div);
   if (element) {
     element.before(div);
   }

@@ -8,11 +8,14 @@ import { ReportFilters } from './components/report-filters';
 import { ReportSelector } from './components/report-selector';
 import './styles.scss';
 import { withReportContextProvider } from '../../common/components/report-context/reports-provider';
+import { ToolkitErrorBoundary } from 'toolkit/core/common/errors/toolkit-error-boundary';
+import { ReportError } from './components/report-error';
 import { useDocumentTitle } from 'toolkit/hooks/useDocumentTitle';
 import { REPORT_TYPES } from '../../common/constants/report-types';
 
 function mapContextToProps(context: ReportContextType) {
   return {
+    filters: context.filters,
     selectedReport: context.selectedReport,
   };
 }
@@ -20,8 +23,10 @@ function mapContextToProps(context: ReportContextType) {
 const Noop = () => null;
 
 export const RootComponent = ({
+  filters,
   selectedReport,
 }: {
+  filters: ReportContextType['filters'];
   selectedReport: ReportContextType['selectedReport'];
 }) => {
   const Report = selectedReport ? selectedReport.component : Noop;
@@ -32,9 +37,22 @@ export const RootComponent = ({
     <div className="tk-reports-root tk-flex tk-flex-column tk-full-height">
       <div className="tk-reports-toolbar">
         <ReportSelector />
-        <ReportFilters />
+        <ToolkitErrorBoundary
+          key={selectedReport?.key}
+          featureName="ToolkitReports"
+          resetKey={filters}
+        >
+          <ReportFilters />
+        </ToolkitErrorBoundary>
       </div>
-      <Report />
+      <ToolkitErrorBoundary
+        key={selectedReport?.key}
+        featureName="ToolkitReports"
+        resetKey={filters}
+        fallback={(error) => <ReportError error={error} reportName={name} />}
+      >
+        <Report />
+      </ToolkitErrorBoundary>
     </div>
   );
 };

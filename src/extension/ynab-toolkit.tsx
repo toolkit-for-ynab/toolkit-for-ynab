@@ -91,8 +91,8 @@ export class YNABToolkit {
       return;
     }
 
-    const wrappedShouldInvoke = feature.shouldInvoke.bind(feature);
-    const wrappedInvoke = feature.invoke.bind(feature);
+    const wrappedShouldInvoke = withToolkitError(feature.shouldInvoke.bind(feature), feature);
+    const wrappedInvoke = withToolkitError(feature.invoke.bind(feature), feature);
     const isEnabled = isFeatureEnabled(feature.settings.enabled);
     if ((isEnabled || (options && options.force)) && wrappedShouldInvoke()) {
       wrappedInvoke();
@@ -109,7 +109,7 @@ export class YNABToolkit {
 
     feature.removeListeners();
 
-    const wrappedDestroy = feature.destroy.bind(feature);
+    const wrappedDestroy = withToolkitError(feature.destroy.bind(feature), feature);
     wrappedDestroy();
   };
 
@@ -161,7 +161,17 @@ export class YNABToolkit {
 
         this.setupErrorTracking();
         features.forEach((FeatureConstructor: typeof Feature) => {
-          this.featureInstances.push(new FeatureConstructor());
+          try {
+            this.featureInstances.push(new FeatureConstructor());
+          } catch (exception) {
+            const featureName = FeatureConstructor.name as FeatureName;
+            logToolkitError({
+              exception,
+              featureName,
+              featureSetting: window.ynabToolKit.options[featureName],
+              functionName: 'constructor',
+            });
+          }
         });
         this._waitForUserSettings();
         break;

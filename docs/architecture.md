@@ -21,6 +21,13 @@
 - Route changes are detected via Ember observers on `currentRouteName`,
   `budgetVersionId`, `selectedAccountId`, `monthString`, surfaced through
   `onRouteChanged(currentRoute)`.
+- An error that reaches `window` can make YNAB replace the page with its
+  "Something Went Wrong" screen. Errors from lifecycle hooks are caught and
+  logged, and React components mounted with the helpers in `src/extension/utils/react.jsx` are
+  wrapped in `ToolkitErrorBoundary`; don't call `createRoot` directly without
+  one. Neither catches errors thrown in event handlers or timers. React's
+  development build, which our development and beta builds use, reports caught
+  errors on `window` too, so check containment with a production build.
 
 ## Where things live
 
