@@ -7,6 +7,7 @@ import { SpendingByPayee } from 'toolkit/extension/features/toolkit-reports/page
 import { SpendingByCategory } from 'toolkit/extension/features/toolkit-reports/pages/spending-by-category';
 import { IncomeBreakdown } from 'toolkit/extension/features/toolkit-reports/pages/income-breakdown/container';
 import { Forecast } from 'toolkit/extension/features/toolkit-reports/pages/forecast';
+import { CashFlowProjection } from 'toolkit/extension/features/toolkit-reports/pages/cash-flow-projection';
 import { REPORT_TYPES, ReportKeys } from '../../constants/report-types';
 import { FiltersType, ReportContextProvider, SelectedReportContextPropType } from '.';
 import React, { ComponentType } from 'react';
@@ -102,6 +103,15 @@ const REPORT_COMPONENTS: SelectedReportContextPropType[] = [
       includeTrackingAccounts: true,
     },
     filtersExtraComponent: ForecastHelp,
+  },
+  {
+    component: CashFlowProjection,
+    key: ReportKeys.CashFlowProjection,
+    filterSettings: {
+      disableCategoryFilter: true,
+      disableTrackingAccounts: false,
+      includeTrackingAccounts: true,
+    },
   },
 ];
 

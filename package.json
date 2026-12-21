@@ -53,8 +53,8 @@
       "lcov"
     ],
     "moduleNameMapper": {
-      "toolkit/(.*)": "<rootDir>/src/$1",
-      "toolkit-reports/(.*)": "<rootDir>/src/extension/features/toolkit-reports/$1",
+      "^toolkit/(.*)": "<rootDir>/src/$1",
+      "^toolkit-reports/(.*)": "<rootDir>/src/extension/features/toolkit-reports/$1",
       "\\.(scss|css)$": "<rootDir>/src/test/mocks/style-mock.js",
       "react-markdown": "<rootDir>/src/test/mocks/react-markdown.js"
     },

@@ -26,13 +26,19 @@ export const RootComponent = ({
 }) => {
   const Report = selectedReport ? selectedReport.component : Noop;
   const name = REPORT_TYPES.find((r) => r.key === selectedReport?.key)?.name || 'Toolkit Reports';
+  const isCashFlowProjection =
+    selectedReport?.key === 'cash-flow-projection' || name === 'Cash Flow Projection';
   useDocumentTitle(name);
 
   return (
     <div className="tk-reports-root tk-flex tk-flex-column tk-full-height">
-      <div className="tk-reports-toolbar">
+      <div
+        className={
+          isCashFlowProjection ? 'tk-reports-toolbar tk-reports-toolbar--cfp' : 'tk-reports-toolbar'
+        }
+      >
         <ReportSelector />
-        <ReportFilters />
+        {!isCashFlowProjection && <ReportFilters />}
       </div>
       <Report />
     </div>

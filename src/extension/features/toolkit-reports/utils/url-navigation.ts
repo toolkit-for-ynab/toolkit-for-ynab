@@ -141,6 +141,7 @@ export function urlToReportKey(urlPath: string): string | null {
     'balance-over-time': ReportKeys.BalanceOverTime,
     'outflow-over-time': ReportKeys.OutflowOverTime,
     forecast: ReportKeys.Forecast,
+    'cash-flow-projection': ReportKeys.CashFlowProjection,
   };
 
   return urlToKeyMap[urlPath] || null;
