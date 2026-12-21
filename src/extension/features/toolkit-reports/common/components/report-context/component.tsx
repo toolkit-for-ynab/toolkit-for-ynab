@@ -8,6 +8,7 @@ export type SelectedReportContextPropType = {
   key: string;
   filterSettings: {
     disableCategoryFilter?: boolean;
+    disableDateFilter?: boolean;
     disableTrackingAccounts?: boolean;
     includeTrackingAccounts?: boolean;
   };
