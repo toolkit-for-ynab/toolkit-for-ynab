@@ -167,6 +167,9 @@ Add the total of upcoming transactions alongside activity for each category.
 ## Show Upcoming Transaction Total: Color
 Select a custom color for the upcoming transaction totals.
 
+## Sort Plan Columns
+Add a control to the plan toolbar that sorts categories by Name, Assigned, Activity, or Available (ascending or descending). Sort within each category group (optionally ordering the groups by their totals or names too) or flatten the groups into one sorted list. Display only. Your category order in YNAB is not changed.
+
 ## Striped Budget Rows
 Shows a light gray background on alternating category rows.
 
