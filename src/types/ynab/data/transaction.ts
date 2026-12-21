@@ -21,7 +21,8 @@ export interface YNABTransaction {
   dateEnteredFromSchedule: DateWithoutTime | null;
   entityId: string;
   flag: string | null;
-  frequency?: string | null;
+  /** Only set on scheduled transactions. Capitalised, e.g. 'Monthly' (checked against the live app). */
+  frequency?: keyof YNABConstants['TransactionFrequency'] | null;
   importedDate: DateWithoutTime | null;
   importedPayee: YNABPayee | null;
   isScheduledSubTransaction?: boolean;

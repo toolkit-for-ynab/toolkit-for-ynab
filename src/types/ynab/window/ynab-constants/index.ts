@@ -63,6 +63,24 @@ export interface YNABConstants {
     Transaction: 'transaction';
   };
 
+  // Checked against the live app (ynab.constants.TransactionFrequency). These are the
+  // exact, capitalised values scheduled transactions carry in their `frequency` field.
+  TransactionFrequency: {
+    Never: 'Never';
+    Daily: 'Daily';
+    Weekly: 'Weekly';
+    EveryOtherWeek: 'EveryOtherWeek';
+    TwiceAMonth: 'TwiceAMonth';
+    Every4Weeks: 'Every4Weeks';
+    Monthly: 'Monthly';
+    EveryOtherMonth: 'EveryOtherMonth';
+    Every3Months: 'Every3Months';
+    Every4Months: 'Every4Months';
+    TwiceAYear: 'TwiceAYear';
+    Yearly: 'Yearly';
+    EveryOtherYear: 'EveryOtherYear';
+  };
+
   TransactionSource: {
     Imported: 'Imported';
     ImportedPending: 'ImportedPending';
