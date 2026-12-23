@@ -51,3 +51,9 @@
 .is-master-category .tk-budget-table-cell-pacing {
   height: 2.5rem;
 }
+
+/* Card rows are taller than the fixed cell height, which left the divider below the row's own. */
+.is-debt-payment-category .tk-budget-table-cell-pacing {
+  align-self: stretch;
+  height: auto;
+}
