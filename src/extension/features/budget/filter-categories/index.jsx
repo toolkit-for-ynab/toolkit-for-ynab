@@ -165,7 +165,7 @@ export class FilterCategories extends Feature {
       if (searchResult.total === 0) {
         el.classList.add('tk-categories-filter-hidden');
       } else {
-        const masterCategoryRow = $(el).prevUntil('.is-master-category').last().prev();
+        const masterCategoryRow = $(el).prevAll('.is-master-category').first();
 
         if (masterCategoryRow) {
           masterCategoryRow.removeClass('tk-categories-filter-hidden');
