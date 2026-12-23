@@ -110,6 +110,15 @@ Makes the screen that pops up when you click on 'Enter a note...' below the mont
 ## Budget Rows Progress Bars
 Add progress bars and a vertical bar that shows how far you are through the month to category rows.
 
+## Category Group Cap Reduction
+Lower an average-based cap by this percentage. Turn off to use the plain average. Target-based caps are not affected.
+
+## Category Group Cap Source
+Choose how each group's cap is set: the total of its category targets, or its average monthly spending.
+
+## Category Group Caps & Daily Pacing
+Show spending against a cap on each category group, with the amount left per day. Green is behind the month, amber is ahead of it, and red is more than 10% ahead or over the cap.
+
 ## Collapse Budget Inspector
 Add a collapse button to the bottom of the budget inspector.
 
