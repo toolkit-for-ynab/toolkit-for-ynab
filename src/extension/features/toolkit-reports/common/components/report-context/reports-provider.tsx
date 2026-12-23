@@ -213,20 +213,26 @@ export function withReportContextProvider<T extends object>(InnerComponent: Comp
       );
     }
 
+    /** The stored report can be gone: its setting was turned off, or another build added it. */
+    _getStoredReportKey(): string {
+      const reportKey = getToolkitStorageKey(ACTIVE_REPORT_KEY, getDefaultReportTab());
+      return isValidReportTab(reportKey) ? reportKey : getDefaultReportTab();
+    }
+
     _getInitialReportKey(): string {
       // First, try to get the report tab from the URL (only if URL navigation is enabled)
       if (!this._isURLNavigationEnabled()) {
-        return getToolkitStorageKey(ACTIVE_REPORT_KEY, getDefaultReportTab());
+        return this._getStoredReportKey();
       }
 
       const urlParams = parseToolkitReportsURL(window.location.href);
       if (!urlParams?.reportTab) {
-        return getToolkitStorageKey(ACTIVE_REPORT_KEY, getDefaultReportTab());
+        return this._getStoredReportKey();
       }
 
       const reportKey = urlToReportKey(urlParams.reportTab);
       if (!reportKey || !isValidReportTab(reportKey)) {
-        return getToolkitStorageKey(ACTIVE_REPORT_KEY, getDefaultReportTab());
+        return this._getStoredReportKey();
       }
 
       return reportKey;
