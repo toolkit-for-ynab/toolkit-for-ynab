@@ -1,0 +1,29 @@
+.budget-table-row.is-master-category .budget-table-cell-name {
+  position: relative;
+}
+
+/* Out of the row's flow, so its width can never move the amount columns. */
+.tk-group-pacing {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  max-width: 48%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translateY(-50%);
+  font-size: 0.8em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tk-group-pacing--under {
+  color: #16a336;
+}
+
+.tk-group-pacing--near {
+  color: #c98a0a;
+}
+
+.tk-group-pacing--over {
+  color: #d33c2d;
+}
