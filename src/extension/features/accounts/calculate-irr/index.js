@@ -1,6 +1,7 @@
 import { Feature } from 'toolkit/extension/features/feature';
 import { getAccountsService, isCurrentRouteAccountsPage } from 'toolkit/extension/utils/ynab';
 import { getEntityManager } from 'toolkit/extension/utils/ynab';
+import { findRate } from './utils';
 
 export class CalculateIRR extends Feature {
   injectCSS() {
@@ -103,8 +104,6 @@ export class CalculateIRR extends Feature {
 
   _calculateIRR = (accountId, options) => {
     const account = getEntityManager().getAccountById(accountId);
-    const maxApproximationEpsilon = 1e-10;
-    const iterMax = 50;
     let transactions = account.getTransactions();
 
     if (
@@ -170,48 +169,13 @@ export class CalculateIRR extends Feature {
     var contributionsTotal = contributions.reduce((reduced, transaction) => {
       return reduced + transaction.amount;
     }, 0);
-    var resultRate;
-    var approximatedRate = contributionsTotal / currentValue;
-    var npv;
-    var iteration = 0;
-    var continueLoop = true;
-    var iterationLog = [];
+    const npvInputs = { startingValue, fromDate, transaction: contributions, currentValue, toDate };
 
-    do {
-      resultRate = approximatedRate;
-      npv = this._npv({
-        startingValue,
-        fromDate,
-        transaction: contributions,
-        rate: resultRate,
-        currentValue,
-        toDate,
-      });
-      var npv1 = this._npvFirstDeriv({
-        startingValue,
-        fromDate,
-        transaction: contributions,
-        rate: resultRate,
-        currentValue,
-        toDate,
-      });
-      approximatedRate = resultRate - npv / npv1;
-      continueLoop = Math.abs(approximatedRate - resultRate) > maxApproximationEpsilon;
-      iterationLog.push({
-        iteration,
-        rate: resultRate,
-        npv,
-        npv1,
-        approximatedRate,
-        eps: Math.abs(approximatedRate - resultRate),
-      });
-    } while (continueLoop && ++iteration < iterMax);
-
-    if (continueLoop) {
-      return NaN;
-    }
-
-    return approximatedRate;
+    return findRate(
+      (rate) => this._npv({ ...npvInputs, rate }),
+      (rate) => this._npvFirstDeriv({ ...npvInputs, rate }),
+      contributionsTotal / currentValue,
+    );
   };
 
   _npv = (inputs) => {
