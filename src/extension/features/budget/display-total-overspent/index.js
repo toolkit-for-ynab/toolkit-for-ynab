@@ -39,7 +39,8 @@ export class DisplayTotalOverspent extends Feature {
     const currencyClass = displayOverspent === 0 ? 'zero' : 'negative';
 
     $('.tk-display-total-overspent').remove();
-    $('.ynab-breakdown').append(`
+    // Other cards in the inspector (e.g. Live on Last Month's Income) have a breakdown of their own.
+    $('.ynab-breakdown').first().append(`
       <div class="tk-display-total-overspent">
         <div>Overspending</div>
         <div class="user-data">

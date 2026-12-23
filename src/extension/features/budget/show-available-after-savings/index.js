@@ -37,7 +37,8 @@ export class ShowAvailableAfterSavings extends Feature {
 
     if (totalAvailableAfterSavings === totalAvailable) return;
 
-    const $ynabBreakdown = $('.ynab-breakdown', context);
+    // Other cards in the inspector (e.g. Live on Last Month's Income) have a breakdown of their own.
+    const $ynabBreakdown = $('.ynab-breakdown', context).first();
 
     getBudgetBreakdownEntries({
       availableAfterSavings: {
