@@ -4,6 +4,7 @@ import {
   ReportContextType,
   withReportContext,
 } from 'toolkit-reports/common/components/report-context/component';
+import { ReportErrorBoundary } from './components/report-error-boundary/component';
 import { ReportFilters } from './components/report-filters';
 import { ReportSelector } from './components/report-selector';
 import './styles.scss';
@@ -34,7 +35,9 @@ export const RootComponent = ({
         <ReportSelector />
         <ReportFilters />
       </div>
-      <Report />
+      <ReportErrorBoundary key={selectedReport?.key} reportName={name}>
+        <Report />
+      </ReportErrorBoundary>
     </div>
   );
 };
