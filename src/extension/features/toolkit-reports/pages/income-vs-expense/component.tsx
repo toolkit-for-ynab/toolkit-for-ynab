@@ -8,6 +8,7 @@ import {
 import { MonthlyTotalsRow } from 'toolkit/extension/features/toolkit-reports/pages/income-vs-expense/components/monthly-totals-row';
 import './styles.scss';
 import { MonthlySavingsRatioRow } from './components/monthly-savings-ratio-row';
+import { IncomeExpenseChart } from './components/income-expense-chart';
 import { getToolkitStorageKey, setToolkitStorageKey } from 'toolkit/extension/utils/toolkit';
 import { ReportContextType } from '../../common/components/report-context';
 import { YNABTransaction } from 'toolkit/types/ynab/data/transaction';
@@ -108,6 +109,11 @@ export class IncomeVsExpenseComponent extends React.Component<
 
     return (
       <>
+        {!!ynabToolKit.options.IncomeVsExpenseChart && (
+          <div className="tk-mg-x-1 tk-mg-t-1">
+            <IncomeExpenseChart incomes={incomes} expenses={expenses} />
+          </div>
+        )}
         <div className="tk-flex tk-mg-l-1 tk-mg-y-05">
           <button
             className="tk-button tk-button--hollow tk-button--small tk-button--text"
