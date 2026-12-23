@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { REPORT_TYPES } from 'toolkit/extension/features/toolkit-reports/common/constants/report-types';
+import { availableReports } from 'toolkit/extension/features/toolkit-reports/common/constants/report-types';
 import { Popover } from 'toolkit/extension/features/toolkit-reports/common/components/popover';
 import classnames from 'classnames';
 import './styles.scss';
@@ -11,7 +11,8 @@ export function ReportSelectorComponent({
   activeReportKey: string;
   setActiveReportKey: (key: string) => void;
 }) {
-  const activeReport = REPORT_TYPES.find(({ key }) => key === activeReportKey);
+  const reports = availableReports();
+  const activeReport = reports.find(({ key }) => key === activeReportKey);
 
   return (
     <Popover
@@ -29,7 +30,7 @@ export function ReportSelectorComponent({
     >
       {({ close }) => (
         <div className="tk-report-selector__menu">
-          {REPORT_TYPES.map(({ key, name }) => {
+          {reports.map(({ key, name }) => {
             const itemClasses = classnames('tk-report-selector__item', {
               'tk-report-selector__item--active': activeReportKey === key,
             });

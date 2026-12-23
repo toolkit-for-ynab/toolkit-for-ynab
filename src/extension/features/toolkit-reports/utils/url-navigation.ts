@@ -1,4 +1,4 @@
-import { ReportKeys } from '../common/constants/report-types';
+import { availableReports, ReportKeys } from '../common/constants/report-types';
 
 export interface ToolkitReportsURLParams {
   budgetId: string | null;
@@ -122,7 +122,7 @@ export function getCurrentBudgetId(): string | null {
 }
 
 export function isValidReportTab(reportTab: string): boolean {
-  return Object.values(ReportKeys).includes(reportTab as any);
+  return availableReports().some(({ key }) => key === reportTab);
 }
 
 export function getDefaultReportTab(): string {

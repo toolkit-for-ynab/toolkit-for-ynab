@@ -22,7 +22,14 @@ export const ReportNames = {
   Forecast: 'Forecast',
 } as const;
 
-export const REPORT_TYPES = [
+export type ReportType = {
+  key: string;
+  name: string;
+  /** Toolkit setting that must be on for this report to be offered. */
+  requiresOption?: FeatureName;
+};
+
+export const REPORT_TYPES: ReportType[] = [
   {
     key: ReportKeys.NetWorth,
     name: ReportNames.NetWorth,
@@ -60,3 +67,9 @@ export const REPORT_TYPES = [
     name: ReportNames.Forecast,
   },
 ];
+
+export function availableReports(reports: ReportType[] = REPORT_TYPES): ReportType[] {
+  return reports.filter(
+    ({ requiresOption }) => !requiresOption || !!ynabToolKit.options[requiresOption],
+  );
+}
