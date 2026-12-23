@@ -1,0 +1,22 @@
+.tk-inflow-outflow-summary {
+  flex-wrap: wrap;
+
+  &__item:last-child {
+    border-right: 0;
+  }
+
+  &__label {
+    opacity: 70%;
+    margin-bottom: 0.5em;
+  }
+
+  &__value--positive {
+    color: #16a336;
+    font-weight: bold;
+  }
+
+  &__value--negative {
+    color: #d33c2d;
+    font-weight: bold;
+  }
+}

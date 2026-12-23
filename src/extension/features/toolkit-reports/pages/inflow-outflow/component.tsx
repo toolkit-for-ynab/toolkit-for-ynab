@@ -2,8 +2,10 @@ import Highcharts from 'highcharts';
 import * as React from 'react';
 import { formatCurrency } from 'toolkit/extension/utils/currency';
 import { localizedMonthAndYear, sortByDate } from 'toolkit/extension/utils/date';
-import { l10n } from 'toolkit/extension/utils/toolkit';
+import { getToolkitStorageKey, l10n, setToolkitStorageKey } from 'toolkit/extension/utils/toolkit';
+import { LabeledCheckbox } from 'toolkit/extension/features/toolkit-reports/common/components/labeled-checkbox';
 import { Legend } from './components/legend';
+import { SummaryRow } from './components/summary-row';
 import { ReportContextType } from '../../common/components/report-context';
 import { YNABTransaction } from 'toolkit/types/ynab/data/transaction';
 import { DateWithoutTime } from 'toolkit/types/ynab/window/ynab-utilities';
@@ -13,9 +15,21 @@ import {
   calculateSavingsRates,
   fillMissingMonths,
 } from './utils';
+import './styles.scss';
+
+const STORAGE_KEYS = {
+  flipOutflows: 'inflow-outflow-flip-outflows',
+};
+
+const COLOR_INFLOW = 'rgba(142,208,223,1)';
+const COLOR_OUTFLOW = 'rgba(234,106,81,1)';
+const COLOR_NET_POSITIVE = '#16a336';
+const COLOR_NET_NEGATIVE = '#d33c2d';
+const COLOR_ZERO_LINE = 'rgba(136,136,136,0.5)';
 
 type InflowOutflowState = {
   chart?: Highcharts.Chart;
+  flipOutflows: boolean;
   hoveredData?: {
     label: string;
     inflows: number;
@@ -37,6 +51,7 @@ export class InflowOutflowComponent extends React.Component<
   InflowOutflowState
 > {
   state: InflowOutflowState = {
+    flipOutflows: getToolkitStorageKey(STORAGE_KEYS.flipOutflows, false),
     reportData: {
       inflows: [],
       outflows: [],
@@ -60,8 +75,26 @@ export class InflowOutflowComponent extends React.Component<
   }
 
   render() {
+    const isEnhanced = !!ynabToolKit.options.EnhancedInflowOutflow;
+    const { reportData, flipOutflows } = this.state;
+
     return (
       <div className="tk-flex tk-flex-column tk-flex-grow">
+        {isEnhanced && (
+          <div className="tk-inflow-outflow__header tk-flex tk-align-items-center tk-justify-content-between tk-mg-x-1">
+            <SummaryRow
+              inflows={reportData.inflows}
+              outflows={reportData.outflows}
+              diffs={reportData.diffs}
+            />
+            <LabeledCheckbox
+              id="tk-inflow-outflow-flip-outflows"
+              checked={flipOutflows}
+              label="Flip Outflows"
+              onChange={this._handleFlipOutflowsChanged}
+            />
+          </div>
+        )}
         <div className="tk-flex tk-justify-content-end">
           {this.state.hoveredData && (
             <Legend
@@ -78,9 +111,17 @@ export class InflowOutflowComponent extends React.Component<
     );
   }
 
+  _handleFlipOutflowsChanged = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const flipOutflows = event.target.checked;
+    setToolkitStorageKey(STORAGE_KEYS.flipOutflows, flipOutflows);
+    this.setState({ flipOutflows }, this._renderReport);
+  };
+
   _renderReport = () => {
     const _this = this;
     const { inflows, outflows, diffs, savings, labels } = this.state.reportData;
+    const isEnhanced = !!ynabToolKit.options.EnhancedInflowOutflow;
+    const { flipOutflows } = this.state;
 
     const pointHover = {
       events: {
@@ -98,16 +139,82 @@ export class InflowOutflowComponent extends React.Component<
       },
     };
 
+    let series: Highcharts.SeriesOptionsType[];
+    if (isEnhanced) {
+      series = [
+        {
+          id: 'inflows',
+          type: 'column',
+          name: l10n('toolkit.inflows', 'Inflows'),
+          color: COLOR_INFLOW,
+          data: inflows,
+          pointPadding: 0,
+          point: pointHover,
+        },
+        {
+          id: 'outflows',
+          type: 'column',
+          name: l10n('toolkit.outflows', 'Outflows'),
+          color: COLOR_OUTFLOW,
+          data: flipOutflows ? outflows : outflows.map(Math.abs),
+          pointPadding: 0,
+          point: pointHover,
+        },
+        {
+          id: 'diffs',
+          type: 'line',
+          name: l10n('toolkit.net', 'Net'),
+          color: COLOR_NET_POSITIVE,
+          negativeColor: COLOR_NET_NEGATIVE,
+          data: diffs,
+          point: pointHover,
+        },
+      ];
+    } else {
+      series = [
+        {
+          id: 'inflows',
+          type: 'column',
+          name: l10n('toolkit.inflows', 'Inflows'),
+          color: COLOR_INFLOW,
+          data: inflows,
+          pointPadding: 0,
+          point: pointHover,
+        },
+        {
+          id: 'outflows',
+          type: 'column',
+          name: l10n('toolkit.outflows', 'Outflows'),
+          color: COLOR_OUTFLOW,
+          data: outflows,
+          pointPadding: 0,
+          point: pointHover,
+        },
+        {
+          id: 'diffs',
+          type: 'area',
+          name: l10n('toolkit.diff', 'Difference'),
+          fillColor: 'rgba(244,248,226,0.5)',
+          negativeFillColor: 'rgba(247, 220, 218, 0.5)',
+          data: diffs,
+          point: pointHover,
+        },
+      ];
+    }
+
     // Highcharts leaks the previous instance and its container listeners unless destroyed.
     this.state.chart?.destroy();
-
     const chart = new Highcharts.Chart({
       credits: { enabled: false },
       chart: {
         backgroundColor: 'transparent',
         renderTo: 'tk-inflow-outflow-chart',
       },
-      legend: { enabled: false },
+      legend: {
+        enabled: isEnhanced,
+        itemStyle: { color: 'var(--labelPrimary)' },
+        itemHoverStyle: { color: 'var(--labelPrimary)' },
+      },
       title: { text: '' },
       tooltip: { enabled: false },
       xAxis: {
@@ -124,10 +231,11 @@ export class InflowOutflowComponent extends React.Component<
           },
           style: { color: 'var(--labelPrimary)' },
         },
+        plotLines: isEnhanced ? [{ value: 0, width: 1, color: COLOR_ZERO_LINE, zIndex: 2 }] : [],
       },
       plotOptions: {
         column: {
-          grouping: false,
+          grouping: isEnhanced,
         },
         series: {
           states: {
@@ -137,35 +245,7 @@ export class InflowOutflowComponent extends React.Component<
           },
         },
       },
-      series: [
-        {
-          id: 'inflows',
-          type: 'column',
-          name: l10n('toolkit.inflows', 'Inflows'),
-          color: 'rgba(142,208,223,1)',
-          data: inflows,
-          pointPadding: 0,
-          point: pointHover,
-        },
-        {
-          id: 'outflows',
-          type: 'column',
-          name: l10n('toolkit.outflows', 'Outflows'),
-          color: 'rgba(234,106,81,1)',
-          data: outflows,
-          pointPadding: 0,
-          point: pointHover,
-        },
-        {
-          id: 'diffs',
-          type: 'area',
-          name: l10n('toolkit.diff', 'Difference'),
-          fillColor: 'rgba(244,248,226,0.5)',
-          negativeFillColor: 'rgba(247, 220, 218, 0.5)',
-          data: diffs,
-          point: pointHover,
-        },
-      ],
+      series,
     });
 
     this.setState({ chart });
