@@ -213,6 +213,12 @@ describe('Utils', () => {
       expect(toHighchartsSeries(transactions)).toEqual(excpected);
     });
 
+    it('should order the series chronologically, whatever order the months are in', () => {
+      const day = { 4: { value: 100, transactions: [] } };
+      const result = toHighchartsSeries({ '2022-02': day, '2022-01': day, '2021-12': day });
+      expect(result.map(({ name }) => name)).toEqual(['Dec 2021', 'Jan 2022', 'Feb 2022']);
+    });
+
     it('should append nameSuffix to each series name', () => {
       const transactions = { '2022-01': { 4: { value: 100, transactions: [] } } };
       const result = toHighchartsSeries(transactions, { nameSuffix: ' (Scheduled)' });

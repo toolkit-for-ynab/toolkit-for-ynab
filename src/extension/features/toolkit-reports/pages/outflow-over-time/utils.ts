@@ -201,17 +201,20 @@ export function calculateAverageDailyForecast(
  * @param options Optional display overrides applied to every produced series.
  * @param options.dashStyle Highcharts dash style (e.g. 'ShortDot' for forecast overlays).
  * @param options.nameSuffix String appended to each series name (e.g. ' (Scheduled)').
- * @returns An array of Highcharts SeriesLineOptions, one entry per month.
+ * @returns An array of Highcharts SeriesLineOptions, one entry per month in chronological order.
  */
 export function toHighchartsSeries(
   transactions: Record<string, Record<string, OutflowData>>,
   options?: { dashStyle?: Highcharts.DashStyleValue; nameSuffix?: string },
 ): Highcharts.SeriesLineOptions[] {
-  return Object.entries(transactions).map(([month, data]) => ({
+  // 'YYYY-MM' keys sort chronologically; insertion order follows the unsorted transactions.
+  const months = Object.keys(transactions).sort();
+
+  return months.map((month) => ({
     name: moment(month, 'YYYY-MM').format('MMM YYYY') + (options?.nameSuffix ?? ''),
     type: 'line',
     dashStyle: options?.dashStyle,
-    data: Object.entries(data).map(([date, { value, transactions }]) => ({
+    data: Object.entries(transactions[month]).map(([date, { value, transactions }]) => ({
       x: parseInt(date),
       y: value,
       custom: transactions,
