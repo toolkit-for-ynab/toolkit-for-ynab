@@ -23,7 +23,7 @@ type HoveredData = {
   debts: number;
   debtRatio: number;
   netWorth: number;
-  previousWorth?: number;
+  change: number;
 };
 
 type ReportData = {
@@ -31,6 +31,7 @@ type ReportData = {
   debts: number[];
   assets: number[];
   netWorths: number[];
+  changes: number[];
   debtRatios: number[];
 };
 
@@ -50,6 +51,7 @@ export class NetWorthComponent extends React.Component<NetWorthProps, NetWorthSt
       debts: [],
       assets: [],
       netWorths: [],
+      changes: [],
       debtRatios: [],
     },
     chart: undefined,
@@ -88,9 +90,7 @@ export class NetWorthComponent extends React.Component<NetWorthProps, NetWorthSt
                 debts={this.state.hoveredData.debts}
                 debtRatio={this.state.hoveredData.debtRatio}
                 netWorth={this.state.hoveredData.netWorth}
-                changePreviousMonth={
-                  this.state.hoveredData.netWorth - (this.state.hoveredData.previousWorth || 0)
-                }
+                changePreviousMonth={this.state.hoveredData.change}
               />
             )}
           </div>
@@ -111,7 +111,7 @@ export class NetWorthComponent extends React.Component<NetWorthProps, NetWorthSt
 
   _renderReport = () => {
     const _this = this;
-    const { labels, debts, assets, debtRatios, netWorths } = this.state.reportData;
+    const { labels, debts, assets, debtRatios, netWorths, changes } = this.state.reportData;
 
     const pointHover = {
       events: {
@@ -123,7 +123,7 @@ export class NetWorthComponent extends React.Component<NetWorthProps, NetWorthSt
               debts: debts[this.index],
               debtRatio: debtRatios[this.index],
               netWorth: netWorths[this.index],
-              previousWorth: netWorths[this.index - 1],
+              change: changes[this.index],
             },
           });
         },
@@ -203,7 +203,7 @@ export class NetWorthComponent extends React.Component<NetWorthProps, NetWorthSt
     }
 
     const accounts = new Map();
-    const allReportData: ReportData = {
+    const allReportData: Omit<ReportData, 'changes'> = {
       assets: [],
       labels: [],
       debts: [],
@@ -288,6 +288,8 @@ export class NetWorthComponent extends React.Component<NetWorthProps, NetWorthSt
     // Net Worth is calculated from the start of time so we need to handle "filters" here
     // rather than using `filteredTransactions` from context.
     const { labels, assets, debts, netWorths, debtRatios } = allReportData;
+    // Taken before filtering so the first month in range still has the month before it.
+    const changes = netWorths.map((netWorth, index) => netWorth - (netWorths[index - 1] || 0));
     let startIndex = labels.findIndex((label) => label === localizedMonthAndYear(fromDate));
     startIndex = startIndex === -1 ? 0 : startIndex;
     let endIndex = labels.findIndex((label) => label === localizedMonthAndYear(toDate));
@@ -298,21 +300,26 @@ export class NetWorthComponent extends React.Component<NetWorthProps, NetWorthSt
     const filteredAssets = assets.slice(startIndex, endIndex);
     const filteredDebtRatios = debtRatios.slice(startIndex, endIndex);
     const filteredNetWorths = netWorths.slice(startIndex, endIndex);
+    const filteredChanges = changes.slice(startIndex, endIndex);
+
+    const lastMonthInRange = filteredLabels.length - 1;
 
     this.setState(
       {
         hoveredData: {
-          label: labels[labels.length - 1] || '',
-          assets: assets[assets.length - 1] || 0,
-          debts: debts[debts.length - 1] || 0,
-          debtRatio: debtRatios[debtRatios.length - 1] || 0,
-          netWorth: netWorths[netWorths.length - 1] || 0,
+          label: filteredLabels[lastMonthInRange] || '',
+          assets: filteredAssets[lastMonthInRange] || 0,
+          debts: filteredDebts[lastMonthInRange] || 0,
+          debtRatio: filteredDebtRatios[lastMonthInRange] || 0,
+          netWorth: filteredNetWorths[lastMonthInRange] || 0,
+          change: filteredChanges[lastMonthInRange] || 0,
         },
         reportData: {
           labels: filteredLabels,
           debts: filteredDebts,
           assets: filteredAssets,
           netWorths: filteredNetWorths,
+          changes: filteredChanges,
           debtRatios: filteredDebtRatios,
         },
       },
