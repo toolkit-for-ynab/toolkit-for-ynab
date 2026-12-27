@@ -357,7 +357,8 @@ export class IncomeBreakdownComponent extends React.Component<
       }
     }
 
-    return { totalIncome, seriesData };
+    // With a net loss, the "Budget" bar is as large as the expenses.
+    return { totalBudget: Math.max(totalIncome, totalExpense), seriesData };
   }
 
   _getNodeData() {
@@ -390,7 +391,7 @@ export class IncomeBreakdownComponent extends React.Component<
   }
 
   _renderReport = () => {
-    const { totalIncome, seriesData } = this._getSeriesData();
+    const { totalBudget, seriesData } = this._getSeriesData();
     const linksHover = (point: Point, state: 'hover' | '') => {
       if (point.isNode) {
         point.linksTo.forEach((l) => {
@@ -438,7 +439,7 @@ export class IncomeBreakdownComponent extends React.Component<
             // @ts-ignore incorrect types in Highcharts library
             pointFormatter: function (this: Point) {
               const formattedNumber = formatCurrency(this.weight);
-              const percentage = (this.weight / totalIncome) * 100;
+              const percentage = (this.weight / totalBudget) * 100;
               return `${this.fromNode.name} → ${
                 this.toNode.name
               }: <b>${formattedNumber} (${percentage.toFixed(2)}%)</b>`;
