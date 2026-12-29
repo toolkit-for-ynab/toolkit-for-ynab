@@ -41,7 +41,7 @@ export class CustomAverageBudgeting extends Feature {
 
   _calculateAverage = () => {
     const startDate = new Date();
-    startDate.setMonth(startDate.getMonth() - parseInt(this.settings.enabled as string));
+    startDate.setMonth(startDate.getMonth() - parseInt(this.settings.enabled as string), 1);
 
     const startMonth = ynab.utilities.DateWithoutTime.createFromYearMonthDate(
       startDate.getFullYear(),
@@ -50,7 +50,7 @@ export class CustomAverageBudgeting extends Feature {
     );
 
     const endDate = new Date();
-    endDate.setMonth(endDate.getMonth() - 1);
+    endDate.setMonth(endDate.getMonth() - 1, 1);
     const endMonth = ynab.utilities.DateWithoutTime.createFromYearMonthDate(
       endDate.getFullYear(),
       endDate.getMonth(),
